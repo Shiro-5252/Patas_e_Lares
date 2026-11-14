@@ -1,0 +1,11 @@
+/// Converte uma idade em meses para texto legível ("8 meses", "1 ano e 2 meses").
+String formatAge(int months) {
+  if (months < 1) return 'Menos de 1 mês';
+  if (months < 12) return '$months ${months == 1 ? 'mês' : 'meses'}';
+
+  final years = months ~/ 12;
+  final rest = months % 12;
+  final yearsText = '$years ${years == 1 ? 'ano' : 'anos'}';
+  if (rest == 0) return yearsText;
+  return '$yearsText e $rest ${rest == 1 ? 'mês' : 'meses'}';
+}

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "106869210727",
+    "project_id": "patas-e-lares",
+    "storage_bucket": "patas-e-lares.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:106869210727:android:04c62904cd128a58b29ec2",
+        "android_client_info": {
+          "package_name": "com.example.patas_e_lares"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBK6HM0K5aSxJ56p5Qla0ppCkcEtipa3bU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

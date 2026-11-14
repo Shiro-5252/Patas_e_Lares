@@ -1,0 +1,126 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Helpers ----------
+    function signedIn() { return request.auth != null; }
+    function myData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    function isActive() { return signedIn() && myData().get('isBlocked', false) != true; }
+    function isAdmin()  { return isActive() && myData().role == 'admin'; }
+    function hasRole(r) { return isActive() && myData().role == r; }
+    function changedKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+    function isRequestParty(reqId) {
+      let r = get(/databases/$(database)/documents/adoption_requests/$(reqId)).data;
+      return r.adopterId == request.auth.uid || r.organizationId == request.auth.uid;
+    }
+    function canAccessTarget(d) {
+      return d.targetType == 'animal'
+        || (d.targetType == 'request' && isRequestParty(d.targetId));
+    }
+    function validAnimal() {
+      let d = request.resource.data;
+      return d.name is string && d.name.size() > 0 && d.name.size() <= 80
+        && d.species in ['dog', 'cat', 'other']
+        && d.size in ['small', 'medium', 'large']
+        && d.status in ['available', 'reserved', 'adopted']
+        && d.ageMonths is number && d.ageMonths >= 0;
+    }
+
+    // ---------- users ----------
+    match /users/{uid} {
+      allow read: if signedIn();
+      // Auto-registo: só como adotante ou organização, nunca admin e nunca bloqueado
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.role in ['adopter', 'organization']
+        && request.resource.data.isBlocked == false;
+      // O próprio só altera campos de perfil (não role, isBlocked, email, createdAt)
+      allow update: if isAdmin()
+        || (isActive() && request.auth.uid == uid
+            && changedKeys().hasOnly(['name', 'phone', 'bio', 'photoUrl', 'address',
+                                      'location', 'fcmToken', 'favoriteAnimalIds']));
+      allow delete: if isAdmin();
+    }
+
+    // ---------- animals ----------
+    match /animals/{animalId} {
+      allow read: if signedIn();
+      allow create: if isAdmin()
+        || (hasRole('organization')
+            && request.resource.data.organizationId == request.auth.uid
+            && validAnimal());
+      allow update: if isAdmin()
+        || (hasRole('organization')
+            && resource.data.organizationId == request.auth.uid
+            && request.resource.data.organizationId == request.auth.uid
+            && validAnimal());
+      allow delete: if isAdmin()
+        || (hasRole('organization') && resource.data.organizationId == request.auth.uid);
+    }
+
+    // ---------- adoption_requests ----------
+    match /adoption_requests/{reqId} {
+      allow read: if signedIn()
+        && (isAdmin()
+            || resource.data.adopterId == request.auth.uid
+            || resource.data.organizationId == request.auth.uid);
+
+      allow create: if hasRole('adopter')
+        && request.resource.data.adopterId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.motivationMessage is string
+        && request.resource.data.motivationMessage.size() > 0
+        // o organizationId tem de ser o dono real do animal, e o animal tem de estar disponível
+        && get(/databases/$(database)/documents/animals/$(request.resource.data.animalId))
+             .data.organizationId == request.resource.data.organizationId
+        && get(/databases/$(database)/documents/animals/$(request.resource.data.animalId))
+             .data.status == 'available';
+
+      allow update: if isAdmin() || adopterEdits() || adopterCancels() || orgDecides();
+      allow delete: if isAdmin();
+
+      // Adotante edita notas/horário enquanto o pedido está pendente
+      function adopterEdits() {
+        return hasRole('adopter')
+          && resource.data.adopterId == request.auth.uid
+          && resource.data.status == 'pending'
+          && changedKeys().hasOnly(['motivationMessage', 'housingConditions',
+                                    'pickupDate', 'updatedAt']);
+      }
+      // Adotante cancela o seu pedido
+      function adopterCancels() {
+        return hasRole('adopter')
+          && resource.data.adopterId == request.auth.uid
+          && resource.data.status in ['pending', 'approved']
+          && request.resource.data.status == 'cancelled'
+          && changedKeys().hasOnly(['status', 'updatedAt']);
+      }
+      // Organização aprova/rejeita/conclui, responde e agenda recolha
+      function orgDecides() {
+        return hasRole('organization')
+          && resource.data.organizationId == request.auth.uid
+          && changedKeys().hasOnly(['status', 'organizationResponse',
+                                    'pickupDate', 'updatedAt'])
+          && request.resource.data.status in ['pending', 'approved', 'rejected', 'completed'];
+      }
+    }
+
+    // ---------- interactions ----------
+    // Campo extra face à proposta: targetType ('animal' | 'request')
+    match /interactions/{id} {
+      allow read: if signedIn() && (isAdmin() || canAccessTarget(resource.data));
+      allow create: if isActive()
+        && request.resource.data.senderId == request.auth.uid
+        && request.resource.data.targetType in ['animal', 'request']
+        && canAccessTarget(request.resource.data)
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0
+        && request.resource.data.message.size() <= 1000;
+      allow update: if false;
+      allow delete: if isAdmin() || resource.data.senderId == request.auth.uid;
+    }
+  }
+}
