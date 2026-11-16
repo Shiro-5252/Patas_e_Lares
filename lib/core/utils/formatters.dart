@@ -9,3 +9,12 @@ String formatAge(int months) {
   if (rest == 0) return yearsText;
   return '$yearsText e $rest ${rest == 1 ? 'mês' : 'meses'}';
 }
+
+String _two(int n) => n.toString().padLeft(2, '0');
+
+/// "05/12/2026"
+String formatDate(DateTime d) => '${_two(d.day)}/${_two(d.month)}/${d.year}';
+
+/// "05/12/2026 às 14:30"
+String formatDateTime(DateTime d) =>
+    '${formatDate(d)} às ${_two(d.hour)}:${_two(d.minute)}';

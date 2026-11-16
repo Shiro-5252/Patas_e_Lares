@@ -18,6 +18,7 @@ class PatasELaresApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp.router(
       title: 'Patas & Lares',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(colorSchemeSeed: Colors.teal, useMaterial3: true),
       routerConfig: ref.watch(routerProvider),
     );

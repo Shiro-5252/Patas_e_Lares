@@ -4,6 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../data/models/app_user.dart';
 import '../../features/auth/auth_providers.dart';
+import '../../features/adoptions/adoption_detail_screen.dart';
+import '../../features/adoptions/adoption_form_screen.dart';
+import '../../features/adoptions/adoptions_screen.dart';
 import '../../features/animals/animal_detail_screen.dart';
 import '../../features/animals/animal_form_screen.dart';
 import '../../features/animals/explore_screen.dart';
@@ -76,11 +79,12 @@ String? _redirect(Ref ref, GoRouterState state) {
   if (loc.startsWith('/admin') && role != UserRole.admin) {
     return AppRoutes.home;
   }
-  final isAnimalForm = loc.startsWith('/animal/new') || loc.endsWith('/edit');
+  final isAnimalForm = loc.startsWith('/animal/new') ||
+      (loc.startsWith('/animal/') && loc.endsWith('/edit'));
   if (isAnimalForm && role == UserRole.adopter) return AppRoutes.home;
-  if (loc.startsWith('/adoption/new') && role != UserRole.adopter) {
-    return AppRoutes.home;
-  }
+  final isAdoptionForm = loc.startsWith('/adoption/new') ||
+      (loc.startsWith('/adoption/') && loc.endsWith('/edit'));
+  if (isAdoptionForm && role != UserRole.adopter) return AppRoutes.home;
 
   return null;
 }
@@ -138,7 +142,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [
             GoRoute(
               path: AppRoutes.adoptions,
-              builder: (_, _) => const PlaceholderScreen('Pedidos de Adoção'),
+              builder: (_, _) => const AdoptionsScreen(),
             ),
           ]),
           StatefulShellBranch(routes: [
@@ -168,13 +172,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/adoption/new/:animalId',
-        builder: (_, s) => PlaceholderScreen(
-            'Pedido de Adoção (animal ${s.pathParameters['animalId']})'),
+        builder: (_, s) =>
+            AdoptionFormScreen(animalId: s.pathParameters['animalId']),
+      ),
+      GoRoute(
+        path: '/adoption/:id/edit',
+        builder: (_, s) =>
+            AdoptionFormScreen(requestId: s.pathParameters['id']),
       ),
       GoRoute(
         path: '/adoption/:id',
         builder: (_, s) =>
-            PlaceholderScreen('Detalhe do Pedido ${s.pathParameters['id']}'),
+            AdoptionDetailScreen(requestId: s.pathParameters['id']!),
       ),
       GoRoute(
         path: '/organization/:id',
