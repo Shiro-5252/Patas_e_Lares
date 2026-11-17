@@ -18,6 +18,7 @@ import '../../features/auth/register_screen.dart';
 import '../../features/organizations/organization_profile_screen.dart';
 import '../../features/profile/profile_edit_screen.dart';
 import '../../features/profile/profile_screen.dart';
+import '../../features/settings/settings_screen.dart';
 import '../../features/shared/placeholder_screen.dart';
 import 'scaffold_with_nav.dart';
 
@@ -199,7 +200,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.settings,
-        builder: (_, _) => const PlaceholderScreen('Definições'),
+        builder: (_, _) => const SettingsScreen(),
       ),
       GoRoute(
         path: AppRoutes.adminDashboard,

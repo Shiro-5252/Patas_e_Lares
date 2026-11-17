@@ -1,15 +1,30 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/router/app_router.dart';
+import 'core/settings/settings_providers.dart';
 import 'firebase_options.dart'; // gerado por `flutterfire configure`
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  runApp(const ProviderScope(child: PatasELaresApp()));
+  final prefs = await SharedPreferences.getInstance();
+
+  runApp(
+    ProviderScope(
+      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      child: const PatasELaresApp(),
+    ),
+  );
 }
+
+ThemeData _theme(Brightness brightness) => ThemeData(
+  colorSchemeSeed: Colors.teal,
+  brightness: brightness,
+  useMaterial3: true,
+);
 
 class PatasELaresApp extends ConsumerWidget {
   const PatasELaresApp({super.key});
@@ -19,7 +34,9 @@ class PatasELaresApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'Patas & Lares',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(colorSchemeSeed: Colors.teal, useMaterial3: true),
+      theme: _theme(Brightness.light),
+      darkTheme: _theme(Brightness.dark),
+      themeMode: ref.watch(themeModeProvider),
       routerConfig: ref.watch(routerProvider),
     );
   }
