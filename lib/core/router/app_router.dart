@@ -15,6 +15,8 @@ import '../../features/auth/blocked_screen.dart';
 import '../../features/auth/forgot_password_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/register_screen.dart';
+import '../../features/organizations/organization_profile_screen.dart';
+import '../../features/profile/profile_edit_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/shared/placeholder_screen.dart';
 import 'scaffold_with_nav.dart';
@@ -30,6 +32,7 @@ abstract class AppRoutes {
   static const explore = '/explore';
   static const adoptions = '/adoptions';
   static const profile = '/profile';
+  static const profileEdit = '/profile/edit';
 
   static const animalNew = '/animal/new';
   static const settings = '/settings';
@@ -186,9 +189,13 @@ final routerProvider = Provider<GoRouter>((ref) {
             AdoptionDetailScreen(requestId: s.pathParameters['id']!),
       ),
       GoRoute(
+        path: AppRoutes.profileEdit,
+        builder: (_, _) => const ProfileEditScreen(),
+      ),
+      GoRoute(
         path: '/organization/:id',
         builder: (_, s) =>
-            PlaceholderScreen('Organização ${s.pathParameters['id']}'),
+            OrganizationProfileScreen(organizationId: s.pathParameters['id']!),
       ),
       GoRoute(
         path: AppRoutes.settings,

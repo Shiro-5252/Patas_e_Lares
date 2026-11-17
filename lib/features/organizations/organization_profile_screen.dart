@@ -1,0 +1,325 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/router/app_router.dart';
+import '../../data/models/animal.dart';
+import '../../data/models/app_user.dart';
+import '../animals/animal_providers.dart';
+import '../animals/widgets/animal_cards.dart';
+import '../auth/auth_providers.dart';
+import '../auth/user_providers.dart';
+import '../shared/async_views.dart';
+
+/// Perfil público de uma organização: descrição, contactos, local e horário,
+/// e a grelha dos seus animais.
+class OrganizationProfileScreen extends ConsumerWidget {
+  const OrganizationProfileScreen({super.key, required this.organizationId});
+
+  final String organizationId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final orgAsync = ref.watch(userByIdProvider(organizationId));
+    final me = ref.watch(appUserProvider).asData?.value;
+
+    return orgAsync.when(
+      loading: () => Scaffold(appBar: AppBar(), body: const LoadingView()),
+      error: (_, _) => Scaffold(
+        appBar: AppBar(),
+        body: ErrorView(
+          onRetry: () => ref.invalidate(userByIdProvider(organizationId)),
+        ),
+      ),
+      data: (org) {
+        if (org == null || org.role != UserRole.organization) {
+          return Scaffold(
+            appBar: AppBar(),
+            body: const EmptyView(message: 'Esta organização não existe.'),
+          );
+        }
+
+        final isOwner = me?.uid == org.uid;
+        final animals = ref.watch(organizationAnimalsProvider(org.uid));
+        final list = animals.asData?.value ?? const <Animal>[];
+        final available =
+            list.where((a) => a.status == AnimalStatus.available).length;
+        final adopted =
+            list.where((a) => a.status == AnimalStatus.adopted).length;
+
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(org.name),
+            actions: [
+              if (isOwner)
+                IconButton(
+                  tooltip: 'Editar perfil',
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: () => context.push(AppRoutes.profileEdit),
+                ),
+            ],
+          ),
+          body: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: _Header(
+                  org: org,
+                  isOwner: isOwner,
+                  available: available,
+                  adopted: adopted,
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                  child: Text(
+                    'Animais',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+              ),
+              ..._animalSlivers(ref, animals, org.uid),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  List<Widget> _animalSlivers(
+    WidgetRef ref,
+    AsyncValue<List<Animal>> async,
+    String organizationId,
+  ) {
+    return async.when<List<Widget>>(
+      loading: () => const [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+        ),
+      ],
+      error: (_, _) => [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                const Text('Não foi possível carregar os animais.'),
+                TextButton(
+                  onPressed: () =>
+                      ref.invalidate(organizationAnimalsProvider(organizationId)),
+                  child: const Text('Tentar novamente'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+      data: (all) {
+        final visible =
+            all.where((a) => a.status != AnimalStatus.adopted).toList();
+        if (visible.isEmpty) {
+          return const [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.all(16),
+                child: Text(
+                  'Esta organização não tem animais para adoção neste momento.',
+                ),
+              ),
+            ),
+          ];
+        }
+        return [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            sliver: SliverGrid.builder(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+                childAspectRatio: 0.85,
+              ),
+              itemCount: visible.length,
+              itemBuilder: (_, i) => _AnimalTile(animal: visible[i]),
+            ),
+          ),
+        ];
+      },
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header({
+    required this.org,
+    required this.isOwner,
+    required this.available,
+    required this.adopted,
+  });
+
+  final AppUser org;
+  final bool isOwner;
+  final int available;
+  final int adopted;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final incomplete = org.bio.isEmpty || org.address.isEmpty;
+
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 36,
+                backgroundImage:
+                    org.photoUrl != null ? NetworkImage(org.photoUrl!) : null,
+                child: org.photoUrl == null
+                    ? const Icon(Icons.home_work_outlined, size: 36)
+                    : null,
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(org.name, style: theme.textTheme.headlineSmall),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        Chip(
+                          label: Text(
+                            '$available ${available == 1 ? 'disponível' : 'disponíveis'}',
+                          ),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        Chip(
+                          label: Text(
+                            '$adopted ${adopted == 1 ? 'adotado' : 'adotados'}',
+                          ),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            org.bio.isEmpty
+                ? 'Esta organização ainda não adicionou uma descrição.'
+                : org.bio,
+          ),
+          const SizedBox(height: 8),
+          _InfoTile(icon: Icons.email_outlined, label: 'Email', value: org.email),
+          if (org.phone.isNotEmpty)
+            _InfoTile(
+              icon: Icons.phone_outlined,
+              label: 'Telefone',
+              value: org.phone,
+            ),
+          if (org.address.isNotEmpty)
+            _InfoTile(
+              icon: Icons.place_outlined,
+              label: 'Local de recolha',
+              value: org.address,
+            ),
+          if (org.openingHours.isNotEmpty)
+            _InfoTile(
+              icon: Icons.schedule,
+              label: 'Horário de atendimento',
+              value: org.openingHours,
+            ),
+          if (isOwner && incomplete) ...[
+            const SizedBox(height: 8),
+            Card(
+              color: theme.colorScheme.secondaryContainer,
+              child: ListTile(
+                leading: const Icon(Icons.info_outline),
+                title: const Text('Completa o perfil da organização'),
+                subtitle: const Text(
+                  'Descrição, local de recolha e horário ajudam os adotantes.',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push(AppRoutes.profileEdit),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Linha de informação; um toque copia o valor para a área de transferência.
+class _InfoTile extends StatelessWidget {
+  const _InfoTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+        contentPadding: EdgeInsets.zero,
+        dense: true,
+        leading: Icon(icon),
+        title: Text(value),
+        subtitle: Text(label),
+        onTap: () async {
+          final messenger = ScaffoldMessenger.of(context);
+          await Clipboard.setData(ClipboardData(text: value));
+          messenger.showSnackBar(SnackBar(content: Text('$label copiado.')));
+        },
+      );
+}
+
+class _AnimalTile extends StatelessWidget {
+  const _AnimalTile({required this.animal});
+
+  final Animal animal;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => context.push(animalPath(animal)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: AnimalImage(animal: animal)),
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      animal.name,
+                      style: Theme.of(context).textTheme.titleSmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    StatusChip(animal.status),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+}

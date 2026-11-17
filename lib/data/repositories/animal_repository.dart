@@ -24,6 +24,13 @@ class AnimalRepository {
       .snapshots()
       .map((doc) => doc.exists ? Animal.fromDoc(doc) : null);
 
+  /// Animais de uma organização (para o perfil público). Sem orderBy para não
+  /// precisar de índice composto; a ordenação é feita no cliente.
+  Stream<List<Animal>> watchByOrganization(String organizationId) => _col
+      .where('organizationId', isEqualTo: organizationId)
+      .snapshots()
+      .map((snap) => snap.docs.map(Animal.fromDoc).toList());
+
   Future<String> create(Animal animal) async {
     final ref = await _col.add(animal.toMap());
     return ref.id;

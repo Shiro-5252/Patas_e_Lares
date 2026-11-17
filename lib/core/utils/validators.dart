@@ -43,6 +43,18 @@ abstract class Validators {
     return null;
   }
 
+  /// Telefone opcional: vazio é válido; caso contrário 9 a 15 dígitos
+  /// (aceita espaços, parênteses, hífenes e um + inicial).
+  static String? phoneOptional(String? value) {
+    final v = value?.trim() ?? '';
+    if (v.isEmpty) return null;
+    final digits = v.replaceAll(RegExp(r'[\s().-]'), '');
+    if (!RegExp(r'^\+?\d{9,15}$').hasMatch(digits)) {
+      return 'Telefone inválido (9 a 15 dígitos)';
+    }
+    return null;
+  }
+
   /// Idade em meses: inteiro entre 0 e 360.
   static String? ageMonths(String? value) {
     final n = int.tryParse(value?.trim() ?? '');
