@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../data/models/app_user.dart';
 import '../../features/auth/auth_providers.dart';
+import '../../features/admin/admin_dashboard_screen.dart';
 import '../../features/adoptions/adoption_detail_screen.dart';
 import '../../features/adoptions/adoption_form_screen.dart';
 import '../../features/adoptions/adoptions_screen.dart';
@@ -205,7 +206,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.adminDashboard,
         builder: (_, _) =>
-        const PlaceholderScreen('Admin: Dashboard e Utilizadores'),
+        const AdminDashboardScreen(),
       ),
       GoRoute(
         path: AppRoutes.adminContent,
