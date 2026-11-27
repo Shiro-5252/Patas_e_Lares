@@ -33,10 +33,10 @@ abstract class Validators {
 
   /// Texto obrigatório, com tamanho mínimo opcional.
   static String? requiredText(
-      String? value,
-      String emptyMessage, {
-        int minLength = 1,
-      }) {
+    String? value,
+    String emptyMessage, {
+    int minLength = 1,
+  }) {
     final v = value?.trim() ?? '';
     if (v.isEmpty) return emptyMessage;
     if (v.length < minLength) return 'Escreve pelo menos $minLength caracteres';

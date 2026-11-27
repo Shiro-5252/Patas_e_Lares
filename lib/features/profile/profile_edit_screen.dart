@@ -81,15 +81,15 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
       }
 
       await ref.read(userRepositoryProvider).updateProfile(
-        user.uid,
-        name: newName,
-        phone: _phone.text.trim(),
-        bio: _bio.text.trim(),
-        address: isOrg ? _address.text.trim() : null,
-        openingHours: isOrg ? _hours.text.trim() : null,
-        photoUrl: photoUrl,
-        updateAnimalNames: isOrg && newName != user.name,
-      );
+            user.uid,
+            name: newName,
+            phone: _phone.text.trim(),
+            bio: _bio.text.trim(),
+            address: isOrg ? _address.text.trim() : null,
+            openingHours: isOrg ? _hours.text.trim() : null,
+            photoUrl: photoUrl,
+            updateAnimalNames: isOrg && newName != user.name,
+          );
 
       // Fotografia antiga: apaga-a do Storage (sem bloquear o resto)
       if (photoUrl != null && user.photoUrl != null) {
@@ -107,7 +107,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
         const SnackBar(
           content: Text(
             'Não foi possível guardar o perfil. Verifica a ligação e se as '
-                'regras do Firestore e do Storage estão atualizadas.',
+            'regras do Firestore e do Storage estão atualizadas.',
           ),
         ),
       );
@@ -168,9 +168,9 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                             backgroundImage: avatar,
                             child: avatar == null
                                 ? Icon(
-                              isOrg ? Icons.home_work_outlined : Icons.person,
-                              size: 48,
-                            )
+                                    isOrg ? Icons.home_work_outlined : Icons.person,
+                                    size: 48,
+                                  )
                                 : null,
                           ),
                           TextButton.icon(
@@ -210,7 +210,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                       textCapitalization: TextCapitalization.sentences,
                       decoration: InputDecoration(
                         labelText:
-                        isOrg ? 'Descrição da organização' : 'Sobre mim',
+                            isOrg ? 'Descrição da organização' : 'Sobre mim',
                         alignLabelWithHint: true,
                         border: const OutlineInputBorder(),
                       ),
@@ -240,10 +240,10 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                       onPressed: _saving ? null : _save,
                       child: _saving
                           ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
                           : const Text('Guardar'),
                     ),
                   ],

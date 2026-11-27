@@ -78,7 +78,22 @@ class AuthRepository {
     }
   }
 
-  Future<void> signOut() => _auth.signOut();
+  /// Antes de terminar a sessão, apaga o token FCM do utilizador para o
+  /// telemóvel deixar de receber as notificações dele.
+  Future<void> signOut() async {
+    final uid = _auth.currentUser?.uid;
+    if (uid != null) {
+      try {
+        await _db
+            .collection('users')
+            .doc(uid)
+            .update({'fcmToken': FieldValue.delete()});
+      } catch (_) {
+        // Não impede o logout.
+      }
+    }
+    await _auth.signOut();
+  }
 
   String _messageFor(String code) {
     switch (code) {

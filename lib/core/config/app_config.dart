@@ -4,14 +4,14 @@
 /// serviços). Os segredos, como a chave da service account do Firebase, ficam
 /// só nas variáveis de ambiente do servidor e nunca neste repositório.
 abstract class AppConfig {
-  /// Cloudinary (fotografias). Painel do Cloudinary → "Cloud name".
-  static const cloudinaryCloudName = 'SEU_CLOUD_NAME';
+  /// Cloudinary (fotografias)
+  static const cloudinaryCloudName = 'd1vfkzmm';
 
-  /// Nome do "upload preset" não assinado (Settings → Upload → Upload presets).
-  static const cloudinaryUploadPreset = 'SEU_UPLOAD_PRESET';
+  /// Upload Preset
+  static const cloudinaryUploadPreset = 'patas_e_lares';
 
-  /// Endereço do servidor de notificações publicado na Vercel (pasta `server/`).
-  static const notifyBaseUrl = 'https://SEU-PROJETO.vercel.app';
+  /// Endereço do servidor de notificações publicado na Vercel
+  static const notifyBaseUrl = 'https://pataselares-server.vercel.app';
 
   /// Um valor ainda por preencher (começa por SEU_ ou SEU-).
   static bool isPlaceholder(String value) =>

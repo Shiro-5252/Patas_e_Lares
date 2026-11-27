@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../data/models/app_user.dart';
 import '../../features/auth/auth_providers.dart';
+import '../../features/admin/admin_content_screen.dart';
 import '../../features/admin/admin_dashboard_screen.dart';
 import '../../features/adoptions/adoption_detail_screen.dart';
 import '../../features/adoptions/adoption_form_screen.dart';
@@ -20,7 +21,6 @@ import '../../features/organizations/organization_profile_screen.dart';
 import '../../features/profile/profile_edit_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/settings/settings_screen.dart';
-import '../../features/shared/placeholder_screen.dart';
 import 'scaffold_with_nav.dart';
 
 abstract class AppRoutes {
@@ -206,12 +206,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.adminDashboard,
         builder: (_, _) =>
-        const AdminDashboardScreen(),
+            const AdminDashboardScreen(),
       ),
       GoRoute(
         path: AppRoutes.adminContent,
         builder: (_, _) =>
-        const PlaceholderScreen('Admin: Conteúdo e Notificações'),
+            const AdminContentScreen(),
       ),
     ],
   );

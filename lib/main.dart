@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'core/notifications/push_service.dart';
 import 'core/router/app_router.dart';
 import 'core/settings/settings_providers.dart';
 import 'firebase_options.dart'; // gerado por `flutterfire configure`
@@ -21,19 +22,23 @@ Future<void> main() async {
 }
 
 ThemeData _theme(Brightness brightness) => ThemeData(
-  colorSchemeSeed: Colors.teal,
-  brightness: brightness,
-  useMaterial3: true,
-);
+      colorSchemeSeed: Colors.teal,
+      brightness: brightness,
+      useMaterial3: true,
+    );
 
 class PatasELaresApp extends ConsumerWidget {
   const PatasELaresApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Notificações push: ligam quando há sessão e a preferência está ativa.
+    ref.watch(pushSetupProvider);
+
     return MaterialApp.router(
       title: 'Patas & Lares',
       debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: rootMessengerKey,
       theme: _theme(Brightness.light),
       darkTheme: _theme(Brightness.dark),
       themeMode: ref.watch(themeModeProvider),

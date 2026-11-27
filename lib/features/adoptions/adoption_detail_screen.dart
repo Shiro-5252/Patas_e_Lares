@@ -122,16 +122,16 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 16),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 4),
-        Text(text.isEmpty ? '—' : text),
-      ],
-    ),
-  );
+        padding: const EdgeInsets.only(top: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text(text.isEmpty ? '—' : text),
+          ],
+        ),
+      );
 }
 
 class _UserTile extends ConsumerWidget {
@@ -322,10 +322,10 @@ class _Actions extends ConsumerWidget {
   }
 
   Future<void> _decide(
-      BuildContext context,
-      WidgetRef ref,
-      AdoptionStatus newStatus,
-      ) async {
+    BuildContext context,
+    WidgetRef ref,
+    AdoptionStatus newStatus,
+  ) async {
     final messenger = ScaffoldMessenger.of(context);
     final title = switch (newStatus) {
       AdoptionStatus.approved => 'Aprovar pedido',
@@ -349,11 +349,11 @@ class _Actions extends ConsumerWidget {
 
     try {
       await ref.read(adoptionRepositoryProvider).decide(
-        request: request,
-        newStatus: newStatus,
-        response: decision.response,
-        pickupDate: decision.pickup,
-      );
+            request: request,
+            newStatus: newStatus,
+            response: decision.response,
+            pickupDate: decision.pickup,
+          );
       unawaited(ref.read(notifyServiceProvider).requestChanged(request.id));
       _snack(messenger, 'Pedido atualizado.');
     } on FirebaseException {
@@ -444,8 +444,8 @@ class _DecisionSheetState extends State<_DecisionSheet> {
                 ),
                 validator: widget.requireResponse
                     ? (v) => (v == null || v.trim().length < 5)
-                    ? 'Indica um motivo (mínimo 5 caracteres)'
-                    : null
+                        ? 'Indica um motivo (mínimo 5 caracteres)'
+                        : null
                     : null,
               ),
               if (widget.requireDate) ...[

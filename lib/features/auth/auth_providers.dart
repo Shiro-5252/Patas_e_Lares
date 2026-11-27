@@ -6,12 +6,12 @@ import '../../data/models/app_user.dart';
 import '../../data/repositories/auth_repository.dart';
 
 final authRepositoryProvider = Provider<AuthRepository>(
-      (ref) => AuthRepository(),
+  (ref) => AuthRepository(),
 );
 
 /// Estado de autenticação do Firebase (null = sem sessão).
 final authStateProvider = StreamProvider<User?>(
-      (ref) => FirebaseAuth.instance.authStateChanges(),
+  (ref) => FirebaseAuth.instance.authStateChanges(),
 );
 
 /// Documento users/{uid} do utilizador autenticado, em tempo real.

@@ -88,7 +88,7 @@ class _AdoptionFormScreenState extends ConsumerState<AdoptionFormScreen> {
           animalId: animal.id,
           animalName: animal.name,
           animalPhotoUrl:
-          animal.imageUrls.isEmpty ? null : animal.imageUrls.first,
+              animal.imageUrls.isEmpty ? null : animal.imageUrls.first,
           adopterId: user.uid,
           organizationId: animal.organizationId,
           motivationMessage: _motivation.text.trim(),
@@ -201,10 +201,10 @@ class _AdoptionFormScreenState extends ConsumerState<AdoptionFormScreen> {
   }
 
   Widget _buildForm(
-      BuildContext context, {
-        required String header,
-        required String subtitle,
-      }) {
+    BuildContext context, {
+    required String header,
+    required String subtitle,
+  }) {
     return Scaffold(
       appBar: AppBar(title: Text(_isEdit ? 'Editar pedido' : 'Pedido de adoção')),
       body: SafeArea(
@@ -271,10 +271,10 @@ class _AdoptionFormScreenState extends ConsumerState<AdoptionFormScreen> {
                       onPressed: _saving ? null : _save,
                       child: _saving
                           ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
                           : Text(_isEdit ? 'Guardar alterações' : 'Enviar pedido'),
                     ),
                   ],

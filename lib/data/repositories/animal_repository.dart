@@ -1,12 +1,17 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/animal.dart';
+import 'image_repository.dart';
 
 class AnimalRepository {
-  AnimalRepository({FirebaseFirestore? firestore})
-      : _db = firestore ?? FirebaseFirestore.instance;
+  AnimalRepository({FirebaseFirestore? firestore, ImageRepository? images})
+      : _db = firestore ?? FirebaseFirestore.instance,
+        _imagesOverride = images;
 
   final FirebaseFirestore _db;
+  final ImageRepository? _imagesOverride;
+
+  ImageRepository get _images => _imagesOverride ?? ImageRepository();
 
   CollectionReference<Map<String, dynamic>> get _col => _db.collection('animals');
 
@@ -42,5 +47,20 @@ class AnimalRepository {
     return _col.doc(animal.id).update(data);
   }
 
-  Future<void> delete(String id) => _col.doc(id).delete();
+  /// Guarda os URLs das fotografias (depois de carregadas para o Storage).
+  Future<void> setImageUrls(String id, List<String> urls) => _col.doc(id).update({
+        'imageUrls': urls,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+  /// Apaga primeiro as fotografias (as regras do Storage consultam o animal)
+  /// e só depois o documento.
+  Future<void> delete(String id) async {
+    try {
+      await _images.deleteAnimalPhotos(id);
+    } catch (_) {
+      // Se falhar, o animal é apagado na mesma.
+    }
+    await _col.doc(id).delete();
+  }
 }

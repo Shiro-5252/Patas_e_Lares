@@ -6,7 +6,7 @@ import '../../data/repositories/user_repository.dart';
 import 'auth_providers.dart';
 
 final userRepositoryProvider = Provider<UserRepository>(
-      (ref) => UserRepository(),
+  (ref) => UserRepository(),
 );
 
 /// Perfil de um utilizador qualquer, por uid (por exemplo, o adotante de um

@@ -3,10 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/models/animal.dart';
 import '../../data/repositories/animal_repository.dart';
 import '../auth/auth_providers.dart';
+import '../shared/image_providers.dart';
 import 'animal_filter.dart';
 
 final animalRepositoryProvider = Provider<AnimalRepository>(
-      (ref) => AnimalRepository(),
+  (ref) => AnimalRepository(images: ref.watch(imageRepositoryProvider)),
 );
 
 /// Lista de animais em tempo real. Sem sessão não consulta o Firestore
@@ -47,7 +48,7 @@ class AnimalFilterNotifier extends Notifier<AnimalFilter> {
 }
 
 final animalFilterProvider =
-NotifierProvider<AnimalFilterNotifier, AnimalFilter>(
+    NotifierProvider<AnimalFilterNotifier, AnimalFilter>(
   AnimalFilterNotifier.new,
 );
 
@@ -71,7 +72,7 @@ Future<void> refreshAnimals(WidgetRef ref) async {
 
 /// Animais de uma organização, do mais recente para o mais antigo.
 final organizationAnimalsProvider =
-StreamProvider.family<List<Animal>, String>((ref, organizationId) {
+    StreamProvider.family<List<Animal>, String>((ref, organizationId) {
   final user = ref.watch(authStateProvider).asData?.value;
   if (user == null) return Stream.value(const <Animal>[]);
   return ref
@@ -79,6 +80,6 @@ StreamProvider.family<List<Animal>, String>((ref, organizationId) {
       .watchByOrganization(organizationId)
       .map(
         (animals) =>
-        applyAnimalFilter(animals, const AnimalFilter(onlyAvailable: false)),
-  );
+            applyAnimalFilter(animals, const AnimalFilter(onlyAvailable: false)),
+      );
 });

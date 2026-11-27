@@ -44,41 +44,41 @@ class AppUser {
   final DateTime? createdAt;
 
   factory AppUser.fromMap(String uid, Map<String, dynamic> map) => AppUser(
-    uid: uid,
-    role: UserRole.fromString(map['role']),
-    name: map['name'] as String? ?? '',
-    email: map['email'] as String? ?? '',
-    phone: map['phone'] as String? ?? '',
-    bio: map['bio'] as String? ?? '',
-    photoUrl: map['photoUrl'] as String?,
-    address: map['address'] as String? ?? '',
-    openingHours: map['openingHours'] as String? ?? '',
-    location: map['location'] as GeoPoint?,
-    isBlocked: map['isBlocked'] as bool? ?? false,
-    fcmToken: map['fcmToken'] as String?,
-    favoriteAnimalIds:
-    List<String>.from(map['favoriteAnimalIds'] as List? ?? const []),
-    createdAt: dateFromTimestamp(map['createdAt']),
-  );
+        uid: uid,
+        role: UserRole.fromString(map['role']),
+        name: map['name'] as String? ?? '',
+        email: map['email'] as String? ?? '',
+        phone: map['phone'] as String? ?? '',
+        bio: map['bio'] as String? ?? '',
+        photoUrl: map['photoUrl'] as String?,
+        address: map['address'] as String? ?? '',
+        openingHours: map['openingHours'] as String? ?? '',
+        location: map['location'] as GeoPoint?,
+        isBlocked: map['isBlocked'] as bool? ?? false,
+        fcmToken: map['fcmToken'] as String?,
+        favoriteAnimalIds:
+            List<String>.from(map['favoriteAnimalIds'] as List? ?? const []),
+        createdAt: dateFromTimestamp(map['createdAt']),
+      );
 
   factory AppUser.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) =>
       AppUser.fromMap(doc.id, doc.data() ?? {});
 
   Map<String, dynamic> toMap() => {
-    'role': role.name,
-    'name': name,
-    'email': email,
-    'phone': phone,
-    'bio': bio,
-    'photoUrl': photoUrl,
-    'address': address,
-    'openingHours': openingHours,
-    'location': location,
-    'isBlocked': isBlocked,
-    'fcmToken': fcmToken,
-    'favoriteAnimalIds': favoriteAnimalIds,
-    'createdAt': createdAt == null
-        ? FieldValue.serverTimestamp()
-        : Timestamp.fromDate(createdAt!),
-  };
+        'role': role.name,
+        'name': name,
+        'email': email,
+        'phone': phone,
+        'bio': bio,
+        'photoUrl': photoUrl,
+        'address': address,
+        'openingHours': openingHours,
+        'location': location,
+        'isBlocked': isBlocked,
+        'fcmToken': fcmToken,
+        'favoriteAnimalIds': favoriteAnimalIds,
+        'createdAt': createdAt == null
+            ? FieldValue.serverTimestamp()
+            : Timestamp.fromDate(createdAt!),
+      };
 }

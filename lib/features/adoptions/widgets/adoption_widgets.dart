@@ -11,27 +11,27 @@ class AdoptionStatusChip extends StatelessWidget {
   final AdoptionStatus status;
 
   Color get _color => switch (status) {
-    AdoptionStatus.pending => Colors.orange,
-    AdoptionStatus.approved => Colors.green,
-    AdoptionStatus.rejected => Colors.red,
-    AdoptionStatus.completed => Colors.teal,
-    AdoptionStatus.cancelled => Colors.grey,
-  };
+        AdoptionStatus.pending => Colors.orange,
+        AdoptionStatus.approved => Colors.green,
+        AdoptionStatus.rejected => Colors.red,
+        AdoptionStatus.completed => Colors.teal,
+        AdoptionStatus.cancelled => Colors.grey,
+      };
 
   IconData get _icon => switch (status) {
-    AdoptionStatus.pending => Icons.hourglass_top,
-    AdoptionStatus.approved => Icons.check_circle_outline,
-    AdoptionStatus.rejected => Icons.cancel_outlined,
-    AdoptionStatus.completed => Icons.favorite,
-    AdoptionStatus.cancelled => Icons.block,
-  };
+        AdoptionStatus.pending => Icons.hourglass_top,
+        AdoptionStatus.approved => Icons.check_circle_outline,
+        AdoptionStatus.rejected => Icons.cancel_outlined,
+        AdoptionStatus.completed => Icons.favorite,
+        AdoptionStatus.cancelled => Icons.block,
+      };
 
   @override
   Widget build(BuildContext context) => Chip(
-    avatar: Icon(_icon, size: 18, color: _color),
-    label: Text(status.label),
-    visualDensity: VisualDensity.compact,
-  );
+        avatar: Icon(_icon, size: 18, color: _color),
+        label: Text(status.label),
+        visualDensity: VisualDensity.compact,
+      );
 }
 
 /// Cartão de um pedido nas listas.
@@ -46,7 +46,7 @@ class AdoptionCard extends StatelessWidget {
         ? 'A enviar…'
         : 'Pedido de ${formatDate(request.createdAt!)}';
     final pickup = request.status == AdoptionStatus.approved &&
-        request.pickupDate != null
+            request.pickupDate != null
         ? 'Recolha: ${formatDateTime(request.pickupDate!)}'
         : null;
 
@@ -82,10 +82,10 @@ class _Thumb extends StatelessWidget {
         child: url == null
             ? placeholder
             : Image.network(
-          url!,
-          fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => placeholder,
-        ),
+                url!,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => placeholder,
+              ),
       ),
     );
   }
@@ -132,24 +132,24 @@ class DateTimeSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InkWell(
-    onTap: () => _pick(context),
-    child: InputDecorator(
-      decoration: InputDecoration(
-        labelText: label,
-        helperText: helperText,
-        errorText: errorText,
-        border: const OutlineInputBorder(),
-        suffixIcon: value == null
-            ? const Icon(Icons.event)
-            : IconButton(
-          tooltip: 'Limpar',
-          icon: const Icon(Icons.clear),
-          onPressed: () => onChanged(null),
+        onTap: () => _pick(context),
+        child: InputDecorator(
+          decoration: InputDecoration(
+            labelText: label,
+            helperText: helperText,
+            errorText: errorText,
+            border: const OutlineInputBorder(),
+            suffixIcon: value == null
+                ? const Icon(Icons.event)
+                : IconButton(
+                    tooltip: 'Limpar',
+                    icon: const Icon(Icons.clear),
+                    onPressed: () => onChanged(null),
+                  ),
+          ),
+          child: Text(
+            value == null ? 'Escolher data e hora' : formatDateTime(value!),
+          ),
         ),
-      ),
-      child: Text(
-        value == null ? 'Escolher data e hora' : formatDateTime(value!),
-      ),
-    ),
-  );
+      );
 }

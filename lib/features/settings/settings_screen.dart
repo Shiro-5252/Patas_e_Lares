@@ -43,8 +43,8 @@ class SettingsScreen extends ConsumerWidget {
           SwitchListTile(
             title: const Text('Receber notificações'),
             subtitle: const Text(
-              'Preferência guardada neste dispositivo. Será usada quando as '
-              'notificações push estiverem ativas.',
+              'Avisos sobre os teus pedidos de adoção e mensagens da '
+              'administração, neste dispositivo.',
             ),
             value: notifications,
             onChanged: (v) =>

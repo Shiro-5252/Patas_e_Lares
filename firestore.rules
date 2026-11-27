@@ -41,7 +41,8 @@ service cloud.firestore {
       allow update: if isAdmin()
         || (isActive() && request.auth.uid == uid
             && changedKeys().hasOnly(['name', 'phone', 'bio', 'photoUrl', 'address',
-                                      'location', 'fcmToken', 'favoriteAnimalIds']));
+                                      'location', 'openingHours', 'fcmToken',
+                                      'favoriteAnimalIds']));
       allow delete: if isAdmin();
     }
 
@@ -106,6 +107,14 @@ service cloud.firestore {
                                     'pickupDate', 'updatedAt'])
           && request.resource.data.status in ['pending', 'approved', 'rejected', 'completed'];
       }
+    }
+
+    // ---------- broadcasts (histórico dos avisos do administrador) ----------
+    // Quem escreve é o servidor de notificações (Admin SDK, que ignora as
+    // regras). Os clientes só leem, e só o administrador.
+    match /broadcasts/{id} {
+      allow read: if isAdmin();
+      allow create, update, delete: if false;
     }
 
     // ---------- interactions ----------

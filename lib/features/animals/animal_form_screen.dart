@@ -350,17 +350,17 @@ class _AnimalFormScreenState extends ConsumerState<AnimalFormScreen> {
                       onPressed: _saving ? null : _save,
                       child: _saving
                           ? const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
-                          SizedBox(width: 12),
-                          Text('A guardar…'),
-                        ],
-                      )
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                ),
+                                SizedBox(width: 12),
+                                Text('A guardar…'),
+                              ],
+                            )
                           : const Text('Guardar'),
                     ),
                   ],
@@ -416,7 +416,7 @@ class _PhotosSection extends StatelessWidget {
                     url,
                     fit: BoxFit.cover,
                     errorBuilder: (_, _, _) =>
-                    const Center(child: Icon(Icons.broken_image_outlined)),
+                        const Center(child: Icon(Icons.broken_image_outlined)),
                   ),
                 ),
               for (var i = 0; i < added.length; i++)
@@ -441,30 +441,30 @@ class _Thumb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(right: 8),
-    child: SizedBox(
-      width: 88,
-      height: 88,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          ClipRRect(borderRadius: BorderRadius.circular(8), child: child),
-          Positioned(
-            top: 2,
-            right: 2,
-            child: GestureDetector(
-              onTap: onRemove,
-              child: const CircleAvatar(
-                radius: 12,
-                backgroundColor: Colors.black54,
-                child: Icon(Icons.close, size: 14, color: Colors.white),
+        padding: const EdgeInsets.only(right: 8),
+        child: SizedBox(
+          width: 88,
+          height: 88,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ClipRRect(borderRadius: BorderRadius.circular(8), child: child),
+              Positioned(
+                top: 2,
+                right: 2,
+                child: GestureDetector(
+                  onTap: onRemove,
+                  child: const CircleAvatar(
+                    radius: 12,
+                    backgroundColor: Colors.black54,
+                    child: Icon(Icons.close, size: 14, color: Colors.white),
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
-        ],
-      ),
-    ),
-  );
+        ),
+      );
 }
 
 class _AddTile extends StatelessWidget {
@@ -474,22 +474,22 @@ class _AddTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    width: 88,
-    height: 88,
-    child: OutlinedButton(
-      onPressed: onTap,
-      style: OutlinedButton.styleFrom(
-        padding: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      ),
-      child: const Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.add_a_photo_outlined),
-          SizedBox(height: 4),
-          Text('Adicionar', style: TextStyle(fontSize: 12)),
-        ],
-      ),
-    ),
-  );
+        width: 88,
+        height: 88,
+        child: OutlinedButton(
+          onPressed: onTap,
+          style: OutlinedButton.styleFrom(
+            padding: EdgeInsets.zero,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          ),
+          child: const Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.add_a_photo_outlined),
+              SizedBox(height: 4),
+              Text('Adicionar', style: TextStyle(fontSize: 12)),
+            ],
+          ),
+        ),
+      );
 }

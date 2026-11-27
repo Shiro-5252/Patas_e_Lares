@@ -62,9 +62,13 @@ class AdminRepository {
       .snapshots()
       .map((snap) => snap.docs.map(Broadcast.fromDoc).toList());
 
-  Future<void> setRole(String uid, UserRole role) =
-  _db.collection('users').doc(uid).update({'role': role.name});
+  Future<void> setRole(String uid, UserRole role) =>
+      _db.collection('users').doc(uid).update({
+        'role': role.name,
+      });
 
   Future<void> setBlocked(String uid, bool blocked) =>
-  _db.collection('users').doc(uid).update({'isBlocked': blocked});
+      _db.collection('users').doc(uid).update({
+        'isBlocked': blocked,
+      });
 }

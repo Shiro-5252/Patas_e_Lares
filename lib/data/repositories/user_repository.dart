@@ -20,14 +20,16 @@ class UserRepository {
     required String bio,
     String? address,
     String? openingHours,
+    String? photoUrl,
     bool updateAnimalNames = false,
   }) async {
     await _db.collection('users').doc(uid).update({
       'name': name,
       'phone': phone,
       'bio': bio,
-      if (address != null) 'address': address,
-      if (openingHours != null) 'openingHours': openingHours,
+      'address': ?address,
+      'openingHours': ?openingHours,
+      'photoUrl': ?photoUrl,
     });
 
     if (updateAnimalNames) {
