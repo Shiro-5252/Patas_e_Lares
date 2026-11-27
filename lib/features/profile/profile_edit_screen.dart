@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,12 +7,15 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/utils/validators.dart';
 import '../../data/models/app_user.dart';
+import '../../data/repositories/image_repository.dart';
 import '../auth/auth_providers.dart';
 import '../auth/user_providers.dart';
 import '../shared/async_views.dart';
+import '../shared/image_providers.dart';
+import '../shared/photo_picker.dart';
 
-/// Edição dos dados da própria conta. As organizações também preenchem o
-/// local de recolha e o horário de atendimento.
+/// Edição dos dados da própria conta, com fotografia de perfil. As
+/// organizações também preenchem o local de recolha e o horário.
 class ProfileEditScreen extends ConsumerStatefulWidget {
   const ProfileEditScreen({super.key});
 
@@ -27,6 +32,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
   final _hours = TextEditingController();
 
   AppUser? _user;
+  PickedPhoto? _newPhoto;
   bool _loaded = false;
   bool _saving = false;
 
@@ -50,6 +56,12 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
     _loaded = true;
   }
 
+  Future<void> _changePhoto() async {
+    final picked = await pickPhotos(context);
+    if (!mounted || picked.isEmpty) return;
+    setState(() => _newPhoto = picked.first);
+  }
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     final user = _user!;
@@ -58,15 +70,32 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
 
     setState(() => _saving = true);
     try {
+      final images = ref.read(imageRepositoryProvider);
+      String? photoUrl;
+      if (_newPhoto != null) {
+        photoUrl = await images.uploadProfilePhoto(
+          user.uid,
+          _newPhoto!.bytes,
+          _newPhoto!.name,
+        );
+      }
+
       await ref.read(userRepositoryProvider).updateProfile(
-            user.uid,
-            name: newName,
-            phone: _phone.text.trim(),
-            bio: _bio.text.trim(),
-            address: isOrg ? _address.text.trim() : null,
-            openingHours: isOrg ? _hours.text.trim() : null,
-            updateAnimalNames: isOrg && newName != user.name,
-          );
+        user.uid,
+        name: newName,
+        phone: _phone.text.trim(),
+        bio: _bio.text.trim(),
+        address: isOrg ? _address.text.trim() : null,
+        openingHours: isOrg ? _hours.text.trim() : null,
+        photoUrl: photoUrl,
+        updateAnimalNames: isOrg && newName != user.name,
+      );
+
+      // Fotografia antiga: apaga-a do Storage (sem bloquear o resto)
+      if (photoUrl != null && user.photoUrl != null) {
+        unawaited(images.deleteByUrl(user.photoUrl!));
+      }
+
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Perfil guardado.')),
@@ -78,10 +107,13 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
         const SnackBar(
           content: Text(
             'Não foi possível guardar o perfil. Verifica a ligação e se as '
-            'regras do Firestore estão atualizadas.',
+                'regras do Firestore e do Storage estão atualizadas.',
           ),
         ),
       );
+    } on ImageUploadException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -111,6 +143,10 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
 
   Widget _buildForm(BuildContext context, AppUser user) {
     final isOrg = user.role == UserRole.organization;
+    final ImageProvider? avatar = _newPhoto != null
+        ? MemoryImage(_newPhoto!.bytes)
+        : (user.photoUrl != null ? NetworkImage(user.photoUrl!) : null);
+
     return Scaffold(
       appBar: AppBar(title: const Text('Editar perfil')),
       body: SafeArea(
@@ -124,6 +160,28 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    Center(
+                      child: Column(
+                        children: [
+                          CircleAvatar(
+                            radius: 48,
+                            backgroundImage: avatar,
+                            child: avatar == null
+                                ? Icon(
+                              isOrg ? Icons.home_work_outlined : Icons.person,
+                              size: 48,
+                            )
+                                : null,
+                          ),
+                          TextButton.icon(
+                            onPressed: _saving ? null : _changePhoto,
+                            icon: const Icon(Icons.photo_camera_outlined),
+                            label: const Text('Alterar fotografia'),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
                     TextFormField(
                       controller: _name,
                       textCapitalization: TextCapitalization.words,
@@ -152,7 +210,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                       textCapitalization: TextCapitalization.sentences,
                       decoration: InputDecoration(
                         labelText:
-                            isOrg ? 'Descrição da organização' : 'Sobre mim',
+                        isOrg ? 'Descrição da organização' : 'Sobre mim',
                         alignLabelWithHint: true,
                         border: const OutlineInputBorder(),
                       ),
@@ -182,10 +240,10 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                       onPressed: _saving ? null : _save,
                       child: _saving
                           ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
                           : const Text('Guardar'),
                     ),
                   ],

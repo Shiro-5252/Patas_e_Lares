@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/admin_stats.dart';
 import '../models/adoption_request.dart';
 import '../models/app_user.dart';
+import '../models/broadcast.dart';
 
 /// Operações exclusivas do administrador. As regras do Firestore recusam-nas
 /// a qualquer outro perfil.
@@ -53,9 +54,17 @@ class AdminRepository {
       .snapshots()
       .map((snap) => snap.docs.map(AppUser.fromDoc).toList());
 
-  Future<void> setRole(String uid, UserRole role) =>
-      _db.collection('users').doc(uid).update({'role': role.name});
+  /// Últimos avisos enviados.
+  Stream<List<Broadcast>> watchBroadcasts({int limit = 20}) => _db
+      .collection('broadcasts')
+      .orderBy('createdAt', descending: true)
+      .limit(limit)
+      .snapshots()
+      .map((snap) => snap.docs.map(Broadcast.fromDoc).toList());
+
+  Future<void> setRole(String uid, UserRole role) =
+  _db.collection('users').doc(uid).update({'role': role.name});
 
   Future<void> setBlocked(String uid, bool blocked) =>
-      _db.collection('users').doc(uid).update({'isBlocked': blocked});
+  _db.collection('users').doc(uid).update({'isBlocked': blocked});
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -5,15 +7,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/router/app_router.dart';
+import '../../core/utils/image_utils.dart';
 import '../../core/utils/validators.dart';
 import '../../data/models/animal.dart';
+import '../../data/repositories/image_repository.dart';
 import '../auth/auth_providers.dart';
 import '../shared/async_views.dart';
+import '../shared/image_providers.dart';
+import '../shared/photo_picker.dart';
 import 'animal_labels.dart';
 import 'animal_providers.dart';
 
-/// Criar (animalId == null) ou editar um animal.
-/// O upload de fotografias será acrescentado depois.
+/// Criar (animalId == null) ou editar um animal, com fotografias.
 class AnimalFormScreen extends ConsumerStatefulWidget {
   const AnimalFormScreen({super.key, this.animalId});
 
@@ -37,11 +42,18 @@ class _AnimalFormScreenState extends ConsumerState<AnimalFormScreen> {
   AnimalStatus _status = AnimalStatus.available;
   String _gender = _genders.first;
 
+  // Fotografias: as que já estão guardadas, as que se removeram e as novas
+  List<String> _existingUrls = [];
+  final List<String> _removedUrls = [];
+  final List<PickedPhoto> _newPhotos = [];
+
   Animal? _original;
   bool _loaded = false;
   bool _saving = false;
 
   bool get _isEdit => widget.animalId != null;
+
+  int get _photoCount => _existingUrls.length + _newPhotos.length;
 
   @override
   void dispose() {
@@ -63,7 +75,23 @@ class _AnimalFormScreenState extends ConsumerState<AnimalFormScreen> {
     _size = a.size;
     _status = a.status;
     _gender = _genders.contains(a.gender) ? a.gender : _genders.first;
+    _existingUrls = [...a.imageUrls];
     _loaded = true;
+  }
+
+  Future<void> _addPhotos() async {
+    final slots = remainingPhotoSlots(_photoCount);
+    if (slots == 0) return;
+    final picked = await pickPhotos(context, maxCount: slots);
+    if (!mounted || picked.isEmpty) return;
+    setState(() => _newPhotos.addAll(picked));
+  }
+
+  Future<List<String>> _uploadNewPhotos(String animalId) {
+    final images = ref.read(imageRepositoryProvider);
+    return Future.wait([
+      for (final p in _newPhotos) images.uploadAnimalPhoto(animalId, p.bytes, p.name),
+    ]);
   }
 
   Future<void> _save() async {
@@ -72,12 +100,14 @@ class _AnimalFormScreenState extends ConsumerState<AnimalFormScreen> {
     if (user == null) return;
 
     setState(() => _saving = true);
+    var photosFailed = false;
     try {
       final repo = ref.read(animalRepositoryProvider);
       final age = int.parse(_age.text.trim());
 
       if (_isEdit) {
         final o = _original!;
+        final newUrls = await _uploadNewPhotos(o.id);
         await repo.update(
           Animal(
             id: o.id,
@@ -90,13 +120,20 @@ class _AnimalFormScreenState extends ConsumerState<AnimalFormScreen> {
             size: _size,
             gender: _gender,
             description: _description.text.trim(),
-            imageUrls: o.imageUrls,
+            imageUrls: [..._existingUrls, ...newUrls],
             status: _status,
             createdAt: o.createdAt,
           ),
         );
+        // Fotografias removidas: apaga-as do Storage (sem bloquear o resto)
+        final images = ref.read(imageRepositoryProvider);
+        for (final url in _removedUrls) {
+          unawaited(images.deleteByUrl(url));
+        }
       } else {
-        await repo.create(
+        // As regras do Storage consultam o animal, por isso cria-se primeiro
+        // o documento e só depois se carregam as fotografias.
+        final id = await repo.create(
           Animal(
             id: '',
             organizationId: user.uid,
@@ -110,11 +147,25 @@ class _AnimalFormScreenState extends ConsumerState<AnimalFormScreen> {
             description: _description.text.trim(),
           ),
         );
+        if (_newPhotos.isNotEmpty) {
+          try {
+            final urls = await _uploadNewPhotos(id);
+            await repo.setImageUrls(id, urls);
+          } catch (_) {
+            photosFailed = true;
+          }
+        }
       }
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Animal guardado.')),
+        SnackBar(
+          content: Text(
+            photosFailed
+                ? 'Animal guardado, mas não foi possível enviar as fotografias. Tenta de novo ao editar.'
+                : 'Animal guardado.',
+          ),
+        ),
       );
       if (context.canPop()) {
         context.pop();
@@ -126,12 +177,15 @@ class _AnimalFormScreenState extends ConsumerState<AnimalFormScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            e.code == 'permission-denied'
-                ? 'Não tens permissão para guardar este animal.'
+            e.code == 'permission-denied' || e.code == 'unauthorized'
+                ? 'Não tens permissão para guardar este animal ou as fotografias.'
                 : 'Erro ao guardar. Tenta novamente.',
           ),
         ),
       );
+    } on ImageUploadException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -178,6 +232,18 @@ class _AnimalFormScreenState extends ConsumerState<AnimalFormScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    _PhotosSection(
+                      existing: _existingUrls,
+                      added: _newPhotos,
+                      canAdd: !_saving && remainingPhotoSlots(_photoCount) > 0,
+                      onAdd: _addPhotos,
+                      onRemoveExisting: (url) => setState(() {
+                        _existingUrls.remove(url);
+                        _removedUrls.add(url);
+                      }),
+                      onRemoveAdded: (i) => setState(() => _newPhotos.removeAt(i)),
+                    ),
+                    const SizedBox(height: 16),
                     TextFormField(
                       controller: _name,
                       textCapitalization: TextCapitalization.words,
@@ -283,11 +349,18 @@ class _AnimalFormScreenState extends ConsumerState<AnimalFormScreen> {
                     FilledButton(
                       onPressed: _saving ? null : _save,
                       child: _saving
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
+                          ? const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                          SizedBox(width: 12),
+                          Text('A guardar…'),
+                        ],
+                      )
                           : const Text('Guardar'),
                     ),
                   ],
@@ -299,4 +372,124 @@ class _AnimalFormScreenState extends ConsumerState<AnimalFormScreen> {
       ),
     );
   }
+}
+
+/// Miniaturas das fotografias (guardadas e novas) com botão para remover,
+/// e um botão para acrescentar mais.
+class _PhotosSection extends StatelessWidget {
+  const _PhotosSection({
+    required this.existing,
+    required this.added,
+    required this.canAdd,
+    required this.onAdd,
+    required this.onRemoveExisting,
+    required this.onRemoveAdded,
+  });
+
+  final List<String> existing;
+  final List<PickedPhoto> added;
+  final bool canAdd;
+  final VoidCallback onAdd;
+  final void Function(String url) onRemoveExisting;
+  final void Function(int index) onRemoveAdded;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = existing.length + added.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Fotografias ($total/$kMaxAnimalPhotos)',
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 96,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              for (final url in existing)
+                _Thumb(
+                  onRemove: () => onRemoveExisting(url),
+                  child: Image.network(
+                    url,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) =>
+                    const Center(child: Icon(Icons.broken_image_outlined)),
+                  ),
+                ),
+              for (var i = 0; i < added.length; i++)
+                _Thumb(
+                  onRemove: () => onRemoveAdded(i),
+                  child: Image.memory(added[i].bytes, fit: BoxFit.cover),
+                ),
+              if (canAdd) _AddTile(onTap: onAdd),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Thumb extends StatelessWidget {
+  const _Thumb({required this.child, required this.onRemove});
+
+  final Widget child;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(right: 8),
+    child: SizedBox(
+      width: 88,
+      height: 88,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ClipRRect(borderRadius: BorderRadius.circular(8), child: child),
+          Positioned(
+            top: 2,
+            right: 2,
+            child: GestureDetector(
+              onTap: onRemove,
+              child: const CircleAvatar(
+                radius: 12,
+                backgroundColor: Colors.black54,
+                child: Icon(Icons.close, size: 14, color: Colors.white),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _AddTile extends StatelessWidget {
+  const _AddTile({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 88,
+    height: 88,
+    child: OutlinedButton(
+      onPressed: onTap,
+      style: OutlinedButton.styleFrom(
+        padding: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+      child: const Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.add_a_photo_outlined),
+          SizedBox(height: 4),
+          Text('Adicionar', style: TextStyle(fontSize: 12)),
+        ],
+      ),
+    ),
+  );
 }

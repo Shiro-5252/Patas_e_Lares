@@ -1,0 +1,14 @@
+{
+  "name": "patas-e-lares-server",
+  "private": true,
+  "description": "Servidor de notificações push (funções serverless para a Vercel)",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}

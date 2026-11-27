@@ -1,0 +1,7 @@
+node_modules/
+.vercel/
+.env*
+*.log
+# NUNCA guardar a chave da service account no repositório
+*firebase-adminsdk*.json
+serviceAccount*.json

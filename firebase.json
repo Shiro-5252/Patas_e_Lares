@@ -1,1 +1,6 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"patas-e-lares","appId":"1:106869210727:android:04c62904cd128a58b29ec2","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"patas-e-lares","configurations":{"android":"1:106869210727:android:04c62904cd128a58b29ec2","web":"1:106869210727:web:58d0ff2f6b5fc994b29ec2","windows":"1:106869210727:web:4c46ead892e83547b29ec2"}}}}}}
+{
+  "firestore": {
+    "rules": "firestore.rules"
+  }
+}
+

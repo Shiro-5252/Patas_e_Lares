@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +11,7 @@ import '../../data/models/app_user.dart';
 import '../auth/auth_providers.dart';
 import '../auth/user_providers.dart';
 import '../shared/async_views.dart';
+import '../shared/notify_providers.dart';
 import 'adoption_providers.dart';
 import 'widgets/adoption_widgets.dart';
 
@@ -295,6 +298,7 @@ class _Actions extends ConsumerWidget {
     if (!ok) return;
     try {
       await ref.read(adoptionRepositoryProvider).cancel(request.id);
+      unawaited(ref.read(notifyServiceProvider).requestChanged(request.id));
       _snack(messenger, 'Pedido cancelado.');
     } on FirebaseException {
       _snack(messenger, 'Não foi possível cancelar o pedido.');
@@ -350,6 +354,7 @@ class _Actions extends ConsumerWidget {
         response: decision.response,
         pickupDate: decision.pickup,
       );
+      unawaited(ref.read(notifyServiceProvider).requestChanged(request.id));
       _snack(messenger, 'Pedido atualizado.');
     } on FirebaseException {
       _snack(messenger, 'Não foi possível atualizar o pedido.');
