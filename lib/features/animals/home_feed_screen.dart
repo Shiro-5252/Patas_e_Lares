@@ -18,16 +18,16 @@ class HomeFeedScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final animals = ref.watch(animalsProvider);
     final user = ref.watch(appUserProvider).asData?.value;
-    final canPost = user != null && user.role != UserRole.adopter;
+    final canPost = user != null && user.role == UserRole.organization;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Patas & Lares')),
       floatingActionButton: canPost
           ? FloatingActionButton.extended(
-              onPressed: () => context.push(AppRoutes.animalNew),
-              icon: const Icon(Icons.add),
-              label: const Text('Novo animal'),
-            )
+        onPressed: () => context.push(AppRoutes.animalNew),
+        icon: const Icon(Icons.add),
+        label: const Text('Novo animal'),
+      )
           : null,
       body: RefreshIndicator(
         onRefresh: () => refreshAnimals(ref),

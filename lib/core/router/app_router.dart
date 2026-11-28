@@ -42,6 +42,10 @@ abstract class AppRoutes {
   static const adminContent = '/admin/content';
 }
 
+/// Ecrã inicial de cada perfil: o administrador entra logo no painel.
+String homeRouteFor(UserRole role) =>
+    role == UserRole.admin ? AppRoutes.adminDashboard : AppRoutes.home;
+
 const _publicRoutes = {
   AppRoutes.login,
   AppRoutes.register,
@@ -76,7 +80,7 @@ String? _redirect(Ref ref, GoRouterState state) {
 
   // 4) Já autenticado não volta ao login/registo/splash
   if (isPublic || loc == AppRoutes.splash || loc == AppRoutes.blocked) {
-    return AppRoutes.home;
+    return homeRouteFor(appUser.role);
   }
 
   // 5) Proteção por perfil
@@ -84,9 +88,16 @@ String? _redirect(Ref ref, GoRouterState state) {
   if (loc.startsWith('/admin') && role != UserRole.admin) {
     return AppRoutes.home;
   }
-  final isAnimalForm = loc.startsWith('/animal/new') ||
-      (loc.startsWith('/animal/') && loc.endsWith('/edit'));
-  if (isAnimalForm && role == UserRole.adopter) return AppRoutes.home;
+  // O administrador não tem o separador "Início": vai para o painel
+  if (role == UserRole.admin && loc == AppRoutes.home) {
+    return AppRoutes.adminDashboard;
+  }
+  // Só as organizações criam animais; o admin edita e elimina (moderação)
+  if (loc.startsWith('/animal/new') && role != UserRole.organization) {
+    return homeRouteFor(role);
+  }
+  final isAnimalEdit = loc.startsWith('/animal/') && loc.endsWith('/edit');
+  if (isAnimalEdit && role == UserRole.adopter) return AppRoutes.home;
   final isAdoptionForm = loc.startsWith('/adoption/new') ||
       (loc.startsWith('/adoption/') && loc.endsWith('/edit'));
   if (isAdoptionForm && role != UserRole.adopter) return AppRoutes.home;
@@ -152,6 +163,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           ]),
           StatefulShellBranch(routes: [
             GoRoute(
+              path: AppRoutes.adminDashboard,
+              builder: (_, _) => const AdminDashboardScreen(),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
               path: AppRoutes.profile,
               builder: (_, _) => const ProfileScreen(),
             ),
@@ -204,14 +221,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const SettingsScreen(),
       ),
       GoRoute(
-        path: AppRoutes.adminDashboard,
-        builder: (_, _) =>
-            const AdminDashboardScreen(),
-      ),
-      GoRoute(
         path: AppRoutes.adminContent,
         builder: (_, _) =>
-            const AdminContentScreen(),
+        const AdminContentScreen(),
       ),
     ],
   );
