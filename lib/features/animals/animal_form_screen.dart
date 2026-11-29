@@ -20,9 +20,13 @@ import 'animal_providers.dart';
 
 /// Criar (animalId == null) ou editar um animal, com fotografias.
 class AnimalFormScreen extends ConsumerStatefulWidget {
-  const AnimalFormScreen({super.key, this.animalId});
+  const AnimalFormScreen({super.key, this.animalId, this.embedded = false});
 
   final String? animalId;
+
+  /// true quando é o separador "Novo animal" da barra inferior: depois de
+  /// guardar, limpa o formulário e abre o animal criado.
+  final bool embedded;
 
   @override
   ConsumerState<AnimalFormScreen> createState() => _AnimalFormScreenState();
@@ -50,6 +54,7 @@ class _AnimalFormScreenState extends ConsumerState<AnimalFormScreen> {
   Animal? _original;
   bool _loaded = false;
   bool _saving = false;
+  int _formVersion = 0; // muda para reconstruir os campos ao limpar
 
   bool get _isEdit => widget.animalId != null;
 
@@ -79,6 +84,24 @@ class _AnimalFormScreenState extends ConsumerState<AnimalFormScreen> {
     _loaded = true;
   }
 
+  /// Deixa o formulário pronto para um novo animal.
+  void _resetForm() {
+    _name.clear();
+    _breed.clear();
+    _age.clear();
+    _description.clear();
+    _formKey.currentState?.reset();
+    setState(() {
+      _species = AnimalSpecies.dog;
+      _size = AnimalSize.medium;
+      _gender = _genders.first;
+      _existingUrls = [];
+      _removedUrls.clear();
+      _newPhotos.clear();
+      _formVersion++;
+    });
+  }
+
   Future<void> _addPhotos() async {
     final slots = remainingPhotoSlots(_photoCount);
     if (slots == 0) return;
@@ -101,6 +124,7 @@ class _AnimalFormScreenState extends ConsumerState<AnimalFormScreen> {
 
     setState(() => _saving = true);
     var photosFailed = false;
+    String? createdId;
     try {
       final repo = ref.read(animalRepositoryProvider);
       final age = int.parse(_age.text.trim());
@@ -147,6 +171,7 @@ class _AnimalFormScreenState extends ConsumerState<AnimalFormScreen> {
             description: _description.text.trim(),
           ),
         );
+        createdId = id;
         if (_newPhotos.isNotEmpty) {
           try {
             final urls = await _uploadNewPhotos(id);
@@ -167,10 +192,14 @@ class _AnimalFormScreenState extends ConsumerState<AnimalFormScreen> {
           ),
         ),
       );
-      if (context.canPop()) {
+      if (widget.embedded && createdId != null) {
+        // Separador "Novo animal": limpa o formulário e mostra o animal criado
+        _resetForm();
+        context.push('/animal/$createdId');
+      } else if (context.canPop()) {
         context.pop();
       } else {
-        context.go(AppRoutes.home);
+        context.go(homeRouteFor(user.role));
       }
     } on FirebaseException catch (e) {
       if (!mounted) return;
@@ -255,6 +284,7 @@ class _AnimalFormScreenState extends ConsumerState<AnimalFormScreen> {
                     ),
                     const SizedBox(height: 16),
                     DropdownButtonFormField<AnimalSpecies>(
+                      key: ValueKey('species-$_formVersion'),
                       initialValue: _species,
                       decoration: const InputDecoration(
                         labelText: 'Espécie',
@@ -289,6 +319,7 @@ class _AnimalFormScreenState extends ConsumerState<AnimalFormScreen> {
                     ),
                     const SizedBox(height: 16),
                     DropdownButtonFormField<AnimalSize>(
+                      key: ValueKey('size-$_formVersion'),
                       initialValue: _size,
                       decoration: const InputDecoration(
                         labelText: 'Porte',
@@ -302,6 +333,7 @@ class _AnimalFormScreenState extends ConsumerState<AnimalFormScreen> {
                     ),
                     const SizedBox(height: 16),
                     DropdownButtonFormField<String>(
+                      key: ValueKey('gender-$_formVersion'),
                       initialValue: _gender,
                       decoration: const InputDecoration(
                         labelText: 'Género',

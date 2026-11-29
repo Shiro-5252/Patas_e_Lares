@@ -18,3 +18,6 @@ String formatDate(DateTime d) => '${_two(d.day)}/${_two(d.month)}/${d.year}';
 /// "05/12/2026 às 14:30"
 String formatDateTime(DateTime d) =>
     '${formatDate(d)} às ${_two(d.hour)}:${_two(d.minute)}';
+
+/// "09:05"
+String formatHm(int hour, int minute) => '${_two(hour)}:${_two(minute)}';

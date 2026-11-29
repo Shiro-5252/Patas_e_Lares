@@ -17,6 +17,7 @@ import '../../features/auth/blocked_screen.dart';
 import '../../features/auth/forgot_password_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/register_screen.dart';
+import '../../features/notifications/notifications_screen.dart';
 import '../../features/organizations/organization_profile_screen.dart';
 import '../../features/profile/profile_edit_screen.dart';
 import '../../features/profile/profile_screen.dart';
@@ -38,13 +39,18 @@ abstract class AppRoutes {
 
   static const animalNew = '/animal/new';
   static const settings = '/settings';
+  static const notifications = '/notifications';
   static const adminDashboard = '/admin';
   static const adminContent = '/admin/content';
 }
 
-/// Ecrã inicial de cada perfil: o administrador entra logo no painel.
-String homeRouteFor(UserRole role) =>
-    role == UserRole.admin ? AppRoutes.adminDashboard : AppRoutes.home;
+/// Ecrã inicial de cada perfil: o administrador entra no painel, a organização
+/// nos pedidos e o adotante na página inicial.
+String homeRouteFor(UserRole role) => switch (role) {
+      UserRole.admin => AppRoutes.adminDashboard,
+      UserRole.organization => AppRoutes.adoptions,
+      UserRole.adopter => AppRoutes.home,
+    };
 
 const _publicRoutes = {
   AppRoutes.login,
@@ -86,11 +92,11 @@ String? _redirect(Ref ref, GoRouterState state) {
   // 5) Proteção por perfil
   final role = appUser.role;
   if (loc.startsWith('/admin') && role != UserRole.admin) {
-    return AppRoutes.home;
+    return homeRouteFor(role);
   }
-  // O administrador não tem o separador "Início": vai para o painel
-  if (role == UserRole.admin && loc == AppRoutes.home) {
-    return AppRoutes.adminDashboard;
+  // Só os adotantes têm o separador "Início"
+  if (loc == AppRoutes.home && role != UserRole.adopter) {
+    return homeRouteFor(role);
   }
   // Só as organizações criam animais; o admin edita e elimina (moderação)
   if (loc.startsWith('/animal/new') && role != UserRole.organization) {
@@ -100,7 +106,7 @@ String? _redirect(Ref ref, GoRouterState state) {
   if (isAnimalEdit && role == UserRole.adopter) return AppRoutes.home;
   final isAdoptionForm = loc.startsWith('/adoption/new') ||
       (loc.startsWith('/adoption/') && loc.endsWith('/edit'));
-  if (isAdoptionForm && role != UserRole.adopter) return AppRoutes.home;
+  if (isAdoptionForm && role != UserRole.adopter) return homeRouteFor(role);
 
   return null;
 }
@@ -169,6 +175,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           ]),
           StatefulShellBranch(routes: [
             GoRoute(
+              path: AppRoutes.animalNew,
+              builder: (_, _) => const AnimalFormScreen(embedded: true),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
               path: AppRoutes.profile,
               builder: (_, _) => const ProfileScreen(),
             ),
@@ -178,10 +190,6 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       // Ecrãs que cobrem a barra de navegação
       // (/animal/new tem de vir ANTES de /animal/:id)
-      GoRoute(
-        path: AppRoutes.animalNew,
-        builder: (_, _) => const AnimalFormScreen(),
-      ),
       GoRoute(
         path: '/animal/:id/edit',
         builder: (_, s) =>
@@ -217,13 +225,17 @@ final routerProvider = Provider<GoRouter>((ref) {
             OrganizationProfileScreen(organizationId: s.pathParameters['id']!),
       ),
       GoRoute(
+        path: AppRoutes.notifications,
+        builder: (_, _) => const NotificationsScreen(),
+      ),
+      GoRoute(
         path: AppRoutes.settings,
         builder: (_, _) => const SettingsScreen(),
       ),
       GoRoute(
         path: AppRoutes.adminContent,
         builder: (_, _) =>
-        const AdminContentScreen(),
+            const AdminContentScreen(),
       ),
     ],
   );

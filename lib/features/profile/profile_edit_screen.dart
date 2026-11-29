@@ -7,12 +7,14 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/utils/validators.dart';
 import '../../data/models/app_user.dart';
+import '../../data/models/weekly_schedule.dart';
 import '../../data/repositories/image_repository.dart';
 import '../auth/auth_providers.dart';
 import '../auth/user_providers.dart';
 import '../shared/async_views.dart';
 import '../shared/image_providers.dart';
 import '../shared/photo_picker.dart';
+import '../shared/schedule_field.dart';
 
 /// Edição dos dados da própria conta, com fotografia de perfil. As
 /// organizações também preenchem o local de recolha e o horário.
@@ -29,7 +31,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
   final _phone = TextEditingController();
   final _bio = TextEditingController();
   final _address = TextEditingController();
-  final _hours = TextEditingController();
+  WeeklySchedule _schedule = const WeeklySchedule();
 
   AppUser? _user;
   PickedPhoto? _newPhoto;
@@ -42,7 +44,6 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
     _phone.dispose();
     _bio.dispose();
     _address.dispose();
-    _hours.dispose();
     super.dispose();
   }
 
@@ -52,7 +53,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
     _phone.text = user.phone;
     _bio.text = user.bio;
     _address.text = user.address;
-    _hours.text = user.openingHours;
+    _schedule = user.schedule;
     _loaded = true;
   }
 
@@ -86,7 +87,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
             phone: _phone.text.trim(),
             bio: _bio.text.trim(),
             address: isOrg ? _address.text.trim() : null,
-            openingHours: isOrg ? _hours.text.trim() : null,
+            schedule: isOrg ? _schedule : null,
             photoUrl: photoUrl,
             updateAnimalNames: isOrg && newName != user.name,
           );
@@ -226,13 +227,9 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      TextFormField(
-                        controller: _hours,
-                        decoration: const InputDecoration(
-                          labelText: 'Horário de atendimento',
-                          helperText: 'Ex.: Seg–Sex, 9h–18h',
-                          border: OutlineInputBorder(),
-                        ),
+                      ScheduleFormField(
+                        initialValue: _schedule,
+                        onChanged: (s) => _schedule = s,
                       ),
                     ],
                     const SizedBox(height: 24),

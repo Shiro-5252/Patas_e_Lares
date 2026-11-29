@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/utils/validators.dart';
 import '../../data/models/app_user.dart';
+import '../../data/models/weekly_schedule.dart';
 import '../../data/repositories/auth_repository.dart';
+import '../shared/schedule_field.dart';
 import 'auth_providers.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -19,6 +21,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
+  final _bio = TextEditingController();
+  final _address = TextEditingController();
+  WeeklySchedule _schedule = const WeeklySchedule();
   UserRole _role = UserRole.adopter;
   bool _loading = false;
   bool _obscure = true;
@@ -29,11 +34,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     _email.dispose();
     _password.dispose();
     _confirm.dispose();
+    _bio.dispose();
+    _address.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    final isOrg = _role == UserRole.organization;
     setState(() => _loading = true);
     try {
       await ref.read(authRepositoryProvider).register(
@@ -41,8 +49,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             email: _email.text,
             password: _password.text,
             role: _role,
+            bio: isOrg ? _bio.text : '',
+            address: isOrg ? _address.text : '',
+            schedule: isOrg ? _schedule : const WeeklySchedule(),
           );
-      // O router leva o utilizador para a página inicial.
+      // O router leva o utilizador para o ecrã inicial do seu perfil.
     } on AuthException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -56,6 +67,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final isOrg = _role == UserRole.organization;
+    final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Criar conta')),
       body: SafeArea(
@@ -69,10 +81,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      'Eu sou…',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
+                    Text('Eu sou…', style: theme.textTheme.titleMedium),
                     const SizedBox(height: 8),
                     SegmentedButton<UserRole>(
                       segments: const [
@@ -136,8 +145,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     TextFormField(
                       controller: _confirm,
                       obscureText: _obscure,
-                      textInputAction: TextInputAction.done,
-                      onFieldSubmitted: (_) => _submit(),
+                      textInputAction:
+                          isOrg ? TextInputAction.next : TextInputAction.done,
+                      onFieldSubmitted: (_) {
+                        if (!isOrg) _submit();
+                      },
                       decoration: const InputDecoration(
                         labelText: 'Confirmar password',
                         prefixIcon: Icon(Icons.lock_outline),
@@ -146,6 +158,49 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       validator: (v) =>
                           Validators.confirmPassword(v, _password.text),
                     ),
+                    if (isOrg) ...[
+                      const SizedBox(height: 24),
+                      Text('Dados da organização', style: theme.textTheme.titleMedium),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _bio,
+                        minLines: 3,
+                        maxLines: 6,
+                        maxLength: 500,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: const InputDecoration(
+                          labelText: 'Descrição da organização',
+                          alignLabelWithHint: true,
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: (v) => Validators.requiredText(
+                          v,
+                          'A descrição é obrigatória',
+                          minLength: 10,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        controller: _address,
+                        textInputAction: TextInputAction.next,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: const InputDecoration(
+                          labelText: 'Local de recolha (morada)',
+                          prefixIcon: Icon(Icons.place_outlined),
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: (v) => Validators.requiredText(
+                          v,
+                          'O local de recolha é obrigatório',
+                          minLength: 5,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      ScheduleFormField(
+                        initialValue: _schedule,
+                        onChanged: (s) => _schedule = s,
+                      ),
+                    ],
                     const SizedBox(height: 24),
                     FilledButton(
                       onPressed: _loading ? null : _submit,

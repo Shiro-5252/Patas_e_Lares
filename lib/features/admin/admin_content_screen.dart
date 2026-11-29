@@ -241,6 +241,19 @@ class _NotificationsTabState extends ConsumerState<_NotificationsTab> {
     super.dispose();
   }
 
+  Future<void> _checkServer() async {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(
+      const SnackBar(content: Text('A testar a ligação ao servidor…')),
+    );
+    final result = await ref.read(notifyServiceProvider).checkConnection();
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(result), duration: const Duration(seconds: 10)),
+      );
+  }
+
   Future<void> _send() async {
     if (!_formKey.currentState!.validate()) return;
     final messenger = ScaffoldMessenger.of(context);
@@ -341,6 +354,12 @@ class _NotificationsTabState extends ConsumerState<_NotificationsTab> {
                       )
                     : const Icon(Icons.send),
                 label: const Text('Enviar notificação'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: _checkServer,
+                icon: const Icon(Icons.wifi_tethering),
+                label: const Text('Testar ligação ao servidor'),
               ),
               const SizedBox(height: 8),
               Text(

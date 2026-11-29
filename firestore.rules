@@ -117,6 +117,18 @@ service cloud.firestore {
       allow create, update, delete: if false;
     }
 
+    // ---------- notifications (caixa de entrada de cada utilizador) ----------
+    // Quem cria é o servidor de notificações (Admin SDK). Cada utilizador só lê,
+    // marca como lida ("read") e apaga as suas.
+    match /notifications/{id} {
+      allow read: if signedIn() && resource.data.userId == request.auth.uid;
+      allow update: if signedIn()
+        && resource.data.userId == request.auth.uid
+        && changedKeys().hasOnly(['read']);
+      allow delete: if signedIn() && resource.data.userId == request.auth.uid;
+      allow create: if false;
+    }
+
     // ---------- interactions ----------
     // Campo extra face à proposta: targetType ('animal' | 'request')
     match /interactions/{id} {

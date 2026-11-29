@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models/app_user.dart';
+import '../models/weekly_schedule.dart';
 
 /// Erro de autenticação com mensagem já pronta para mostrar ao utilizador.
 class AuthException implements Exception {
@@ -38,6 +39,9 @@ class AuthRepository {
     required String email,
     required String password,
     required UserRole role,
+    String bio = '',
+    String address = '',
+    WeeklySchedule schedule = const WeeklySchedule(),
   }) async {
     assert(role != UserRole.admin, 'Ninguém se regista como admin');
 
@@ -58,6 +62,9 @@ class AuthRepository {
         role: role,
         name: name.trim(),
         email: email.trim(),
+        bio: bio.trim(),
+        address: address.trim(),
+        schedule: schedule,
       );
       await _db.collection('users').doc(user.uid).set(profile.toMap());
     } catch (_) {

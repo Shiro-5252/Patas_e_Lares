@@ -28,6 +28,17 @@ async function handleRequestNotification({ uid, requestId, store, push }) {
     return { status: 200, body: { sent: false, reason: 'nothing-to-send' } };
   }
 
+  // Caixa de entrada da app: guarda-se sempre, mesmo que o destinatário não
+  // tenha token. O id é fixo (pedido + estado), por isso não há duplicados.
+  await store.saveNotification({
+    id: `${requestId}_${request.status}`,
+    userId: notification.uid,
+    title: notification.title,
+    body: notification.body,
+    route: notification.route,
+    type: 'request',
+  });
+
   const token = await store.getFcmToken(notification.uid);
   if (!token) {
     await store.markNotified(requestId, request.status);
@@ -64,7 +75,20 @@ async function handleBroadcast({ uid, input, store, push }) {
   if (!checked.ok) return { status: 400, body: { error: checked.error } };
   const { title, message, audience } = checked.value;
 
-  const tokens = await store.getTokens(audience);
+  // Destinatários (sem contas bloqueadas): todos recebem a notificação na caixa
+  // de entrada da app; só quem tem token recebe também a notificação push.
+  const recipients = await store.getRecipients(audience);
+  await store.saveNotifications(
+    recipients.map((r) => ({
+      userId: r.uid,
+      title,
+      body: message,
+      route: '/home',
+      type: 'broadcast',
+    })),
+  );
+
+  const tokens = recipients.map((r) => r.token).filter((t) => typeof t === 'string' && t.length > 0);
   let sent = 0;
   let failed = 0;
   for (const part of chunk(tokens, 500)) {

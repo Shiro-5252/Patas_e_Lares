@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/router/app_router.dart';
+import '../../core/utils/pagination.dart';
 import '../../data/models/animal.dart';
 import '../../data/models/app_user.dart';
 import '../animals/animal_providers.dart';
@@ -11,16 +12,40 @@ import '../animals/widgets/animal_cards.dart';
 import '../auth/auth_providers.dart';
 import '../auth/user_providers.dart';
 import '../shared/async_views.dart';
+import '../shared/pager_bar.dart';
 
 /// Perfil público de uma organização: descrição, contactos, local e horário,
 /// e a grelha dos seus animais.
-class OrganizationProfileScreen extends ConsumerWidget {
+class OrganizationProfileScreen extends ConsumerStatefulWidget {
   const OrganizationProfileScreen({super.key, required this.organizationId});
 
   final String organizationId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<OrganizationProfileScreen> createState() =>
+      _OrganizationProfileScreenState();
+}
+
+class _OrganizationProfileScreenState
+    extends ConsumerState<OrganizationProfileScreen> {
+  final _scroll = ScrollController();
+  int _page = 0;
+
+  String get organizationId => widget.organizationId;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _goTo(int page) {
+    setState(() => _page = page);
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final orgAsync = ref.watch(userByIdProvider(organizationId));
     final me = ref.watch(appUserProvider).asData?.value;
 
@@ -61,6 +86,7 @@ class OrganizationProfileScreen extends ConsumerWidget {
             ],
           ),
           body: CustomScrollView(
+            controller: _scroll,
             slivers: [
               SliverToBoxAdapter(
                 child: _Header(
@@ -79,7 +105,7 @@ class OrganizationProfileScreen extends ConsumerWidget {
                   ),
                 ),
               ),
-              ..._animalSlivers(ref, animals, org.uid),
+              ..._animalSlivers(animals, org.uid),
             ],
           ),
         );
@@ -88,7 +114,6 @@ class OrganizationProfileScreen extends ConsumerWidget {
   }
 
   List<Widget> _animalSlivers(
-    WidgetRef ref,
     AsyncValue<List<Animal>> async,
     String organizationId,
   ) {
@@ -133,9 +158,12 @@ class OrganizationProfileScreen extends ConsumerWidget {
             ),
           ];
         }
+        final pages = pageCount(visible.length);
+        final page = clampPage(_page, pages);
+        final items = pageItems(visible, page);
         return [
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             sliver: SliverGrid.builder(
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
@@ -143,8 +171,14 @@ class OrganizationProfileScreen extends ConsumerWidget {
                 crossAxisSpacing: 8,
                 childAspectRatio: 0.85,
               ),
-              itemCount: visible.length,
-              itemBuilder: (_, i) => _AnimalTile(animal: visible[i]),
+              itemCount: items.length,
+              itemBuilder: (_, i) => _AnimalTile(animal: items[i]),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: PagerBar(page: page, pageCount: pages, onChanged: _goTo),
             ),
           ),
         ];
@@ -235,11 +269,11 @@ class _Header extends StatelessWidget {
               label: 'Local de recolha',
               value: org.address,
             ),
-          if (org.openingHours.isNotEmpty)
+          if (org.openingHoursDisplay.isNotEmpty)
             _InfoTile(
               icon: Icons.schedule,
               label: 'Horário de atendimento',
-              value: org.openingHours,
+              value: org.openingHoursDisplay,
             ),
           if (isOwner && incomplete) ...[
             const SizedBox(height: 8),

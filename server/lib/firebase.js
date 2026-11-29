@@ -52,15 +52,56 @@ const store = {
       .doc(`users/${uid}`)
       .update({ fcmToken: admin.firestore.FieldValue.delete() });
   },
-  /** Tokens dos utilizadores do perfil pedido (sem contas bloqueadas). */
-  async getTokens(audience) {
+  /** Utilizadores do perfil pedido (sem contas bloqueadas) e o respetivo token, se houver. */
+  async getRecipients(audience) {
     let query = init().firestore().collection('users');
     if (audience !== 'all') query = query.where('role', '==', audience);
     const users = await query.get();
     return users.docs
       .filter((d) => d.get('isBlocked') !== true)
-      .map((d) => d.get('fcmToken'))
-      .filter((t) => typeof t === 'string' && t.length > 0);
+      .map((d) => ({ uid: d.id, token: d.get('fcmToken') ?? null }));
+  },
+  /** Notificação na caixa de entrada de um utilizador (id fixo: não duplica). */
+  async saveNotification(n) {
+    const FieldValue = admin.firestore.FieldValue;
+    try {
+      await init()
+        .firestore()
+        .collection('notifications')
+        .doc(n.id)
+        .create({
+          userId: n.userId,
+          title: n.title,
+          body: n.body,
+          route: n.route,
+          type: n.type,
+          read: false,
+          createdAt: FieldValue.serverTimestamp(),
+        });
+    } catch (err) {
+      // Já existe (pedido repetido): não é um erro
+      if (err.code !== 6 && !/ALREADY_EXISTS/.test(String(err))) throw err;
+    }
+  },
+  /** Várias notificações de uma vez (avisos do administrador), em blocos de 500. */
+  async saveNotifications(list) {
+    const db = init().firestore();
+    const FieldValue = admin.firestore.FieldValue;
+    for (let i = 0; i < list.length; i += 500) {
+      const batch = db.batch();
+      for (const n of list.slice(i, i + 500)) {
+        batch.set(db.collection('notifications').doc(), {
+          userId: n.userId,
+          title: n.title,
+          body: n.body,
+          route: n.route,
+          type: n.type,
+          read: false,
+          createdAt: FieldValue.serverTimestamp(),
+        });
+      }
+      await batch.commit();
+    }
   },
   async saveBroadcast(data) {
     const FieldValue = admin.firestore.FieldValue;

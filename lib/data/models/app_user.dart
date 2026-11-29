@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+
 import '../../core/utils/converters.dart';
+import 'weekly_schedule.dart';
 
 enum UserRole {
   adopter,
@@ -21,6 +23,7 @@ class AppUser {
     this.photoUrl,
     this.address = '',
     this.openingHours = '',
+    this.schedule = const WeeklySchedule(),
     this.location,
     this.isBlocked = false,
     this.fcmToken,
@@ -36,30 +39,45 @@ class AppUser {
   final String bio;
   final String? photoUrl;
   final String address;
-  final String openingHours; // horário de atendimento (organizações)
+
+  /// Texto livre antigo do horário (contas criadas antes do horário por dia).
+  final String openingHours;
+
+  /// Horário de atendimento por dia da semana (organizações).
+  final WeeklySchedule schedule;
+
   final GeoPoint? location;
   final bool isBlocked;
   final String? fcmToken;
   final List<String> favoriteAnimalIds;
   final DateTime? createdAt;
 
-  factory AppUser.fromMap(String uid, Map<String, dynamic> map) => AppUser(
-        uid: uid,
-        role: UserRole.fromString(map['role']),
-        name: map['name'] as String? ?? '',
-        email: map['email'] as String? ?? '',
-        phone: map['phone'] as String? ?? '',
-        bio: map['bio'] as String? ?? '',
-        photoUrl: map['photoUrl'] as String?,
-        address: map['address'] as String? ?? '',
-        openingHours: map['openingHours'] as String? ?? '',
-        location: map['location'] as GeoPoint?,
-        isBlocked: map['isBlocked'] as bool? ?? false,
-        fcmToken: map['fcmToken'] as String?,
-        favoriteAnimalIds:
-            List<String>.from(map['favoriteAnimalIds'] as List? ?? const []),
-        createdAt: dateFromTimestamp(map['createdAt']),
-      );
+  /// Horário pronto a mostrar: uma linha por conjunto de dias.
+  String get openingHoursDisplay =>
+      schedule.isEmpty ? openingHours : schedule.summaryLines().join('\n');
+
+  factory AppUser.fromMap(String uid, Map<String, dynamic> map) {
+    // `openingHours` é um mapa (novo) ou texto (formato antigo)
+    final hours = map['openingHours'];
+    return AppUser(
+      uid: uid,
+      role: UserRole.fromString(map['role']),
+      name: map['name'] as String? ?? '',
+      email: map['email'] as String? ?? '',
+      phone: map['phone'] as String? ?? '',
+      bio: map['bio'] as String? ?? '',
+      photoUrl: map['photoUrl'] as String?,
+      address: map['address'] as String? ?? '',
+      openingHours: hours is String ? hours : '',
+      schedule: hours is Map ? WeeklySchedule.fromMap(hours) : const WeeklySchedule(),
+      location: map['location'] as GeoPoint?,
+      isBlocked: map['isBlocked'] as bool? ?? false,
+      fcmToken: map['fcmToken'] as String?,
+      favoriteAnimalIds:
+          List<String>.from(map['favoriteAnimalIds'] as List? ?? const []),
+      createdAt: dateFromTimestamp(map['createdAt']),
+    );
+  }
 
   factory AppUser.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) =>
       AppUser.fromMap(doc.id, doc.data() ?? {});
@@ -72,7 +90,7 @@ class AppUser {
         'bio': bio,
         'photoUrl': photoUrl,
         'address': address,
-        'openingHours': openingHours,
+        'openingHours': schedule.isEmpty ? openingHours : schedule.toMap(),
         'location': location,
         'isBlocked': isBlocked,
         'fcmToken': fcmToken,

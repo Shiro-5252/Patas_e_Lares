@@ -46,7 +46,10 @@ class _AdoptionsScreenState extends ConsumerState<AdoptionsScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               children: [
                 _chip('Todos', _filter == null, () => setState(() => _filter = null)),
-                for (final s in AdoptionStatus.values)
+                for (final s in AdoptionStatus.values.where(
+                  (s) => !(role == UserRole.organization &&
+                      s == AdoptionStatus.cancelled),
+                ))
                   _chip(s.label, _filter == s, () => setState(() => _filter = s)),
               ],
             ),

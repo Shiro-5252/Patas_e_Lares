@@ -12,7 +12,8 @@ abstract class NavBranch {
   static const explore = 1;
   static const adoptions = 2;
   static const admin = 3;
-  static const profile = 4;
+  static const newAnimal = 4;
+  static const profile = 5;
 }
 
 class NavSpec {
@@ -24,48 +25,59 @@ class NavSpec {
   final IconData selectedIcon;
 }
 
-/// Separadores da barra inferior consoante o perfil:
-/// o administrador não tem "Início" e passa a ter "Administração".
-List<NavSpec> navItemsFor(UserRole? role) {
-  const explore = NavSpec(
-    NavBranch.explore,
-    'Explorar',
-    Icons.pets_outlined,
-    Icons.pets,
-  );
-  const adoptions = NavSpec(
-    NavBranch.adoptions,
-    'Pedidos',
-    Icons.favorite_border,
-    Icons.favorite,
-  );
-  const profile = NavSpec(
-    NavBranch.profile,
-    'Perfil',
-    Icons.person_outline,
-    Icons.person,
-  );
+const _explore = NavSpec(
+  NavBranch.explore,
+  'Explorar',
+  Icons.pets_outlined,
+  Icons.pets,
+);
+const _adoptions = NavSpec(
+  NavBranch.adoptions,
+  'Pedidos',
+  Icons.favorite_border,
+  Icons.favorite,
+);
+const _profile = NavSpec(
+  NavBranch.profile,
+  'Perfil',
+  Icons.person_outline,
+  Icons.person,
+);
 
-  if (role == UserRole.admin) {
-    return const [
-      NavSpec(
-        NavBranch.admin,
-        'Administração',
-        Icons.admin_panel_settings_outlined,
-        Icons.admin_panel_settings,
-      ),
-      explore,
-      adoptions,
-      profile,
-    ];
-  }
-  return const [
-    NavSpec(NavBranch.home, 'Início', Icons.home_outlined, Icons.home),
-    explore,
-    adoptions,
-    profile,
-  ];
-}
+/// Separadores da barra inferior consoante o perfil:
+/// - adotante: Início, Explorar, Pedidos, Perfil;
+/// - organização: Pedidos, Novo animal (ao meio), Explorar, Perfil;
+/// - administrador: Administração, Explorar, Pedidos, Perfil.
+List<NavSpec> navItemsFor(UserRole? role) => switch (role) {
+      UserRole.admin => const [
+          NavSpec(
+            NavBranch.admin,
+            'Administração',
+            Icons.admin_panel_settings_outlined,
+            Icons.admin_panel_settings,
+          ),
+          _explore,
+          _adoptions,
+          _profile,
+        ],
+      UserRole.organization => const [
+          _adoptions,
+          NavSpec(
+            NavBranch.newAnimal,
+            'Novo animal',
+            Icons.add_circle_outline,
+            Icons.add_circle,
+          ),
+          _explore,
+          _profile,
+        ],
+      _ => const [
+          NavSpec(NavBranch.home, 'Início', Icons.home_outlined, Icons.home),
+          _explore,
+          _adoptions,
+          _profile,
+        ],
+    };
 
 class ScaffoldWithNav extends ConsumerWidget {
   const ScaffoldWithNav({super.key, required this.navigationShell});
@@ -77,7 +89,7 @@ class ScaffoldWithNav extends ConsumerWidget {
     final role = ref.watch(appUserProvider).asData?.value?.role;
     final items = navItemsFor(role);
     final selected =
-    items.indexWhere((i) => i.branch == navigationShell.currentIndex);
+        items.indexWhere((i) => i.branch == navigationShell.currentIndex);
 
     return Scaffold(
       body: navigationShell,

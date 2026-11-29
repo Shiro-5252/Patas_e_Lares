@@ -3,8 +3,8 @@ const assert = require('node:assert/strict');
 const { handleRequestNotification, handleBroadcast } = require('../lib/handlers');
 
 /** Armazenamento e envio falsos, em memória. */
-function fakes({ request, roles = {}, tokens = {}, broadcastTokens = [] } = {}) {
-  const calls = { sent: [], multicast: [], marked: [], cleared: [], saved: [] };
+function fakes({ request, roles = {}, tokens = {}, recipients = [] } = {}) {
+  const calls = { sent: [], multicast: [], marked: [], cleared: [], saved: [], inbox: [] };
   const store = {
     getRequest: async () => request ?? null,
     getUserRole: async (uid) => roles[uid] ?? null,
@@ -14,7 +14,9 @@ function fakes({ request, roles = {}, tokens = {}, broadcastTokens = [] } = {}) 
       if (request) request.lastNotified = status;
     },
     clearFcmToken: async (uid) => calls.cleared.push(uid),
-    getTokens: async () => broadcastTokens,
+    getRecipients: async () => recipients,
+    saveNotification: async (n) => calls.inbox.push(n),
+    saveNotifications: async (list) => calls.inbox.push(...list),
     saveBroadcast: async (b) => calls.saved.push(b),
   };
   const push = {
@@ -45,6 +47,11 @@ test('novo pedido: a organização é avisada e o estado fica marcado', async ()
   assert.equal(f.calls.sent[0].token, 'tok-org');
   assert.equal(f.calls.sent[0].route, '/adoption/r1');
   assert.deepEqual(f.calls.marked, ['pending']);
+  // fica também na caixa de entrada da organização, com id fixo
+  assert.equal(f.calls.inbox.length, 1);
+  assert.equal(f.calls.inbox[0].id, 'r1_pending');
+  assert.equal(f.calls.inbox[0].userId, 'org1');
+  assert.equal(f.calls.inbox[0].route, '/adoption/r1');
 });
 
 test('chamadas repetidas não duplicam a notificação', async () => {
@@ -89,6 +96,8 @@ test('sem token do destinatário não envia mas marca o estado', async () => {
   const out = await handleRequestNotification({ uid: 'u1', requestId: 'r1', ...f });
   assert.equal(out.body.reason, 'no-token');
   assert.deepEqual(f.calls.marked, ['pending']);
+  // sem token não há push, mas a notificação fica na caixa de entrada
+  assert.equal(f.calls.inbox.length, 1);
 });
 
 test('token inválido é apagado', async () => {
@@ -131,7 +140,7 @@ test('aviso do admin: valida os dados', async () => {
 test('aviso do admin: envia em blocos e guarda o histórico', async () => {
   const f = fakes({
     roles: { adm: 'admin' },
-    broadcastTokens: Array.from({ length: 1200 }, (_, i) => `t${i}`),
+    recipients: Array.from({ length: 1200 }, (_, i) => ({ uid: `u${i}`, token: `t${i}` })),
   });
   const out = await handleBroadcast({
     uid: 'adm',
@@ -143,4 +152,24 @@ test('aviso do admin: envia em blocos e guarda o histórico', async () => {
   assert.equal(out.body.sent, 1200);
   assert.equal(f.calls.saved[0].sentCount, 1200);
   assert.equal(f.calls.saved[0].createdBy, 'adm');
+  assert.equal(f.calls.inbox.length, 1200);
+});
+
+test('aviso do admin: quem não tem token recebe-o só na caixa de entrada', async () => {
+  const f = fakes({
+    roles: { adm: 'admin' },
+    recipients: [
+      { uid: 'a', token: 'ta' },
+      { uid: 'b', token: null },
+    ],
+  });
+  const out = await handleBroadcast({
+    uid: 'adm',
+    input: { title: 'Olá', message: 'Novidades', audience: 'all' },
+    ...f,
+  });
+  assert.equal(out.body.sent, 1);
+  assert.deepEqual(f.calls.multicast, [1]);
+  assert.deepEqual(f.calls.inbox.map((n) => n.userId), ['a', 'b']);
+  assert.equal(f.calls.inbox[0].type, 'broadcast');
 });

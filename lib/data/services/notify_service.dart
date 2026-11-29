@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -60,6 +61,26 @@ class NotifyService {
     );
   }
 
+  /// Testa a ligação ao servidor e diz o que falta configurar.
+  Future<String> checkConnection() async {
+    if (!AppConfig.notifyConfigured) {
+      return 'Ainda não preencheste o endereço do servidor em '
+          'lib/core/config/app_config.dart (notifyBaseUrl).';
+    }
+    try {
+      final response = await _client
+          .get(Uri.parse('${AppConfig.notifyBaseUrl}/api/health'))
+          .timeout(const Duration(seconds: 25));
+      return describeServerCheck(response.statusCode, response.body);
+    } on TimeoutException {
+      return 'O servidor demorou demasiado a responder. Pode estar a arrancar: '
+          'tenta outra vez dentro de instantes.';
+    } catch (_) {
+      return 'Sem ligação ao servidor. Verifica a internet e o endereço em '
+          'app_config.dart (tem de começar por https:// e não ter barra no fim).';
+    }
+  }
+
   Future<http.Response> _post(String path, Map<String, dynamic> body) async {
     if (!AppConfig.notifyConfigured) {
       throw const NotifyException(
@@ -81,8 +102,14 @@ class NotifyService {
             body: jsonEncode(body),
           )
           .timeout(const Duration(seconds: 25));
+    } on TimeoutException {
+      throw const NotifyException(
+        'O servidor demorou demasiado a responder. Tenta outra vez.',
+      );
     } catch (_) {
-      throw const NotifyException('Sem ligação ao servidor de notificações.');
+      throw const NotifyException(
+        'Sem ligação ao servidor de notificações. Usa "Testar ligação ao servidor" para ver o que falta.',
+      );
     }
 
     if (response.statusCode != 200) {

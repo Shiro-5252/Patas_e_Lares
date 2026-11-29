@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../models/weekly_schedule.dart';
+
 class UserRepository {
   UserRepository({FirebaseFirestore? firestore})
       : _db = firestore ?? FirebaseFirestore.instance;
@@ -19,7 +21,7 @@ class UserRepository {
     required String phone,
     required String bio,
     String? address,
-    String? openingHours,
+    WeeklySchedule? schedule,
     String? photoUrl,
     bool updateAnimalNames = false,
   }) async {
@@ -28,7 +30,7 @@ class UserRepository {
       'phone': phone,
       'bio': bio,
       'address': ?address,
-      'openingHours': ?openingHours,
+      'openingHours': ?schedule?.toMap(),
       'photoUrl': ?photoUrl,
     });
 
