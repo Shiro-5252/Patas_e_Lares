@@ -18,3 +18,12 @@ const _tabRoutes = {
 
 /// Rotas que são separadores da barra inferior: abrem-se com `go` e não com `push`.
 bool isTabRoute(String route) => _tabRoutes.contains(route);
+
+/// Rota guardada no "payload" de uma notificação local; só aceita caminhos
+/// internos, nunca endereços externos.
+String? routeFromPayload(String? payload) {
+  if (payload == null || !payload.startsWith('/') || payload.startsWith('//')) {
+    return null;
+  }
+  return payload;
+}

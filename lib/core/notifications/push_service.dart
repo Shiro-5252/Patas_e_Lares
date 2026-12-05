@@ -15,6 +15,12 @@ import 'notification_route.dart';
 final rootMessengerKey = GlobalKey<ScaffoldMessengerState>();
 
 /// Regista o dispositivo no FCM e reage às notificações recebidas.
+///
+/// Usa o token de registo (`getToken`, `onTokenRefresh`, `deleteToken`). Estas
+/// funções estão marcadas como obsoletas nas versões mais recentes do
+/// firebase_messaging, que preferem o registo por Firebase Installation ID
+/// (`register`/`onRegistered`). Mantêm-se porque o servidor envia para o token
+/// de registo, e o `// ignore` abaixo evita o aviso do `flutter analyze`.
 class PushService {
   PushService({FirebaseMessaging? messaging, FirebaseFirestore? firestore})
       : _messaging = messaging ?? FirebaseMessaging.instance,
@@ -39,11 +45,13 @@ class PushService {
       if (generation != _generation) return;
       if (settings.authorizationStatus == AuthorizationStatus.denied) return;
 
+      // ignore: deprecated_member_use
       final token = await _messaging.getToken();
       if (generation != _generation) return;
       if (token != null) await _saveToken(uid, token);
 
       _subs
+        // ignore: deprecated_member_use
         ..add(_messaging.onTokenRefresh.listen((t) => _saveToken(uid, t)))
         ..add(FirebaseMessaging.onMessage.listen(onForeground))
         ..add(FirebaseMessaging.onMessageOpenedApp.listen((m) => _open(m, onOpen)));
@@ -65,6 +73,7 @@ class PushService {
           .collection('users')
           .doc(uid)
           .update({'fcmToken': FieldValue.delete()});
+      // ignore: deprecated_member_use
       await _messaging.deleteToken();
     } catch (_) {}
   }
@@ -115,39 +124,15 @@ final pushSetupProvider = Provider<void>((ref) {
   unawaited(
     service.enable(
       user.uid,
-      onOpen: (route) => _openRoute(ref, route),
-      onForeground: (message) => _showForeground(ref, message),
+      onOpen: (route) => openNotificationRoute(ref, route),
+      // Com a app aberta, a notificação chega pela caixa de entrada (inbox_alerts.dart)
+      onForeground: (_) {},
     ),
   );
 });
 
-/// Com a app aberta o sistema não mostra a notificação; mostramos um aviso
-/// com a ação "Abrir".
-void _showForeground(Ref ref, RemoteMessage message) {
-  final notification = message.notification;
-  if (notification == null) return;
-
-  final route = routeFromMessageData(message.data);
-  final text = [notification.title, notification.body].whereType<String>().join('\n');
-
-  rootMessengerKey.currentState
-    ?..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        content: Text(text),
-        duration: const Duration(seconds: 6),
-        action: route == null
-            ? null
-            : SnackBarAction(
-                label: 'Abrir',
-                onPressed: () => _openRoute(ref, route),
-              ),
-      ),
-    );
-}
-
 /// Abre o ecrã de uma notificação: os separadores com `go`, o resto com `push`.
-void _openRoute(Ref ref, String route) {
+void openNotificationRoute(Ref ref, String route) {
   final router = ref.read(routerProvider);
   if (isTabRoute(route)) {
     router.go(route);
