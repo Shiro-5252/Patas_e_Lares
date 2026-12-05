@@ -29,6 +29,22 @@ Documento exigido pelo enunciado de Programação para Mobilidade. Regista **que
 | 16/11/2026 | Claude | _[nome]_ | Remoção da faixa de debug (`debugShowCheckedModeBanner`) | `lib/main.dart` | _[nome]_ |
 | 16/11/2026 | Claude | _[nome]_ | Relatório de estado em Word: o que está feito, o que falta e explicação das partes da app | `Patas_e_Lares_Relatorio_Checkpoint.docx` (documento, não código) | _[nome]_ |
 | 16/11/2026 | Claude | _[nome]_ | Atualização do README e deste registo com a funcionalidade de pedidos de adoção | `README.md`, `UTILIZACAO_IA.md` | _[nome]_ |
+| 25/11/2026 | Claude | _[nome]_ | Perfil público da organização e edição de perfil (descrição, contactos, local de recolha, horário), com regras do Firestore para o novo campo | `lib/features/organizations/`, `lib/features/profile/`, `lib/data/repositories/user_repository.dart`, `lib/data/models/app_user.dart`, `firestore.rules` | _[nome]_ |
+| 25/11/2026 | Claude | _[nome]_ | Definições: tema claro/escuro/sistema e preferência de notificações | `lib/core/settings/`, `lib/features/settings/`, `lib/main.dart` | _[nome]_ |
+| 25/11/2026 | Claude | _[nome]_ | Painel de administração: indicadores e gestão de utilizadores (alterar perfil, bloquear/desbloquear) | `lib/features/admin/admin_dashboard_screen.dart`, `lib/data/repositories/admin_repository.dart`, `lib/data/models/admin_stats.dart` | _[nome]_ |
+| 26/11/2026 | Claude | _[nome]_ | Ecrã 14: moderação de animais e pedidos e envio de notificações do administrador | `lib/features/admin/admin_content_screen.dart`, `lib/data/models/broadcast.dart` | _[nome]_ |
+| 26/11/2026 | Claude | _[nome]_ | Notificações push (FCM): registo do token, receção com a app aberta e abertura do ecrã certo ao tocar | `lib/core/notifications/` | _[nome]_ |
+| 26/11/2026 | Claude | _[nome]_ | Pesquisa e comparação de serviços gratuitos para fotografias e notificações (planos e limites do Firebase, Cloudinary, Vercel e Render) | Sem código | — |
+| 27/11/2026 | Claude | _[nome]_ | Fotografias com câmara/galeria: primeiro com Firebase Storage, depois substituído por Cloudinary (sem cartão) | `lib/data/repositories/image_repository.dart`, `lib/features/shared/photo_picker.dart`, `lib/features/animals/animal_form_screen.dart`, `lib/features/profile/profile_edit_screen.dart`, `lib/core/config/app_config.dart` | _[nome]_ |
+| 27/11/2026 | Claude | _[nome]_ | Servidor de notificações em Node para a Vercel (validação do token de sessão, idempotência) e cliente na app | `server/`, `lib/data/services/notify_service.dart` | _[nome]_ |
+| 27/11/2026 | Claude | _[nome]_ | Ajuda a corrigir erros do `flutter analyze` e a sincronizar os ficheiros do projeto | Vários ficheiros em `lib/` | _[nome]_ |
+| 28/11/2026 | Claude | _[nome]_ | Navegação por perfil: admin entra no painel; organização entra nos pedidos e tem “Novo animal” na barra; sem “Início” para ambos | `lib/core/router/`, `lib/features/profile/profile_screen.dart`, `lib/features/animals/` | _[nome]_ |
+| 28/11/2026 | Claude | _[nome]_ | Paginação (10 por página) e registo da organização com descrição, local e horário por dia da semana | `lib/core/utils/pagination.dart`, `lib/data/models/weekly_schedule.dart`, `lib/features/shared/schedule_field.dart`, `lib/features/auth/register_screen.dart` | _[nome]_ |
+| 28/11/2026 | Claude | _[nome]_ | Teste de ligação ao servidor de notificações (diagnóstico do que falta configurar) | `lib/data/services/notify_service.dart`, `server/api/health.js`, `lib/features/admin/admin_content_screen.dart` | _[nome]_ |
+| 29/11/2026 | Claude | _[nome]_ | Caixa de notificações (sino no Perfil e na página inicial) e guardar as notificações no servidor | `lib/features/notifications/`, `lib/data/models/app_notification.dart`, `server/lib/`, `firestore.rules` | _[nome]_ |
+| 29/11/2026 | Claude | _[nome]_ | Supressão dos avisos de funções obsoletas do `firebase_messaging` no `flutter analyze` | `lib/core/notifications/push_service.dart` | _[nome]_ |
+| 25–29/11/2026 | Claude | _[nome]_ | Testes automáticos novos (navegação, horário, paginação, caixa de notificações, servidor) | `test/`, `server/test/` | _[nome]_ |
+| 29/11/2026 | Claude | _[nome]_ | Atualização do README, deste registo e do relatório em Word com tudo o que foi feito desde os pedidos de adoção | `README.md`, `UTILIZACAO_IA.md`, relatório `.docx` | _[nome]_ |
 
 ## Como usámos a IA
 
