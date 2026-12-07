@@ -72,4 +72,3 @@ class AdminRepository {
         'isBlocked': blocked,
       });
 }
-

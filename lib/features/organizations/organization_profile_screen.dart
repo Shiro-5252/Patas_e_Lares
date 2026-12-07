@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/router/app_router.dart';
 import '../../core/utils/pagination.dart';
 import '../../data/models/animal.dart';
+import '../../data/models/animal_page.dart';
 import '../../data/models/app_user.dart';
 import '../animals/animal_providers.dart';
 import '../animals/widgets/animal_cards.dart';
@@ -15,7 +19,7 @@ import '../shared/async_views.dart';
 import '../shared/pager_bar.dart';
 
 /// Perfil público de uma organização: descrição, contactos, local e horário,
-/// e a grelha dos seus animais.
+/// e a grelha dos seus animais (10 de cada vez, com paginação por cursores).
 class OrganizationProfileScreen extends ConsumerStatefulWidget {
   const OrganizationProfileScreen({super.key, required this.organizationId});
 
@@ -29,9 +33,12 @@ class OrganizationProfileScreen extends ConsumerStatefulWidget {
 class _OrganizationProfileScreenState
     extends ConsumerState<OrganizationProfileScreen> {
   final _scroll = ScrollController();
-  int _page = 0;
+  final _cursors = PageCursors<Timestamp>();
 
   String get organizationId => widget.organizationId;
+
+  AnimalPageKey get _key =>
+      (organizationId: organizationId, after: _cursors.current);
 
   @override
   void dispose() {
@@ -39,8 +46,14 @@ class _OrganizationProfileScreenState
     super.dispose();
   }
 
-  void _goTo(int page) {
-    setState(() => _page = page);
+  void _go(int target, AnimalPage current) {
+    setState(() {
+      if (target > _cursors.page) {
+        _cursors.next(current.lastCreatedAt);
+      } else if (target < _cursors.page) {
+        _cursors.back();
+      }
+    });
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
@@ -66,12 +79,20 @@ class _OrganizationProfileScreenState
         }
 
         final isOwner = me?.uid == org.uid;
-        final animals = ref.watch(organizationAnimalsProvider(org.uid));
-        final list = animals.asData?.value ?? const <Animal>[];
-        final available =
-            list.where((a) => a.status == AnimalStatus.available).length;
-        final adopted =
-            list.where((a) => a.status == AnimalStatus.adopted).length;
+        final available = ref
+                .watch(animalCountProvider(
+                    (organizationId: org.uid, status: AnimalStatus.available)))
+                .asData
+                ?.value ??
+            0;
+        final adopted = ref
+                .watch(animalCountProvider(
+                    (organizationId: org.uid, status: AnimalStatus.adopted)))
+                .asData
+                ?.value ??
+            0;
+        final pageAsync = ref.watch(animalPageProvider(_key));
+        final total = ref.watch(listedCountProvider(org.uid)).asData?.value;
 
         return Scaffold(
           appBar: AppBar(
@@ -105,7 +126,7 @@ class _OrganizationProfileScreenState
                   ),
                 ),
               ),
-              ..._animalSlivers(animals, org.uid),
+              ..._animalSlivers(pageAsync, total),
             ],
           ),
         );
@@ -113,10 +134,7 @@ class _OrganizationProfileScreenState
     );
   }
 
-  List<Widget> _animalSlivers(
-    AsyncValue<List<Animal>> async,
-    String organizationId,
-  ) {
+  List<Widget> _animalSlivers(AsyncValue<AnimalPage> async, int? total) {
     return async.when<List<Widget>>(
       loading: () => const [
         SliverToBoxAdapter(
@@ -134,8 +152,7 @@ class _OrganizationProfileScreenState
               children: [
                 const Text('Não foi possível carregar os animais.'),
                 TextButton(
-                  onPressed: () =>
-                      ref.invalidate(organizationAnimalsProvider(organizationId)),
+                  onPressed: () => ref.invalidate(animalPageProvider(_key)),
                   child: const Text('Tentar novamente'),
                 ),
               ],
@@ -143,24 +160,35 @@ class _OrganizationProfileScreenState
           ),
         ),
       ],
-      data: (all) {
-        final visible =
-            all.where((a) => a.status != AnimalStatus.adopted).toList();
-        if (visible.isEmpty) {
-          return const [
+      data: (page) {
+        if (page.isEmpty) {
+          final first = _cursors.page == 0;
+          return [
             SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.all(16),
-                child: Text(
-                  'Esta organização não tem animais para adoção neste momento.',
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    Text(
+                      first
+                          ? 'Esta organização não tem animais para adoção neste momento.'
+                          : 'Esta página já não tem animais.',
+                    ),
+                    if (!first)
+                      TextButton(
+                        onPressed: () => setState(_cursors.reset),
+                        child: const Text('Voltar à primeira página'),
+                      ),
+                  ],
                 ),
               ),
             ),
           ];
         }
-        final pages = pageCount(visible.length);
-        final page = clampPage(_page, pages);
-        final items = pageItems(visible, page);
+
+        final pages = total == null
+            ? _cursors.page + 1
+            : math.max(pageCount(total), _cursors.page + 1);
         return [
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -171,14 +199,18 @@ class _OrganizationProfileScreenState
                 crossAxisSpacing: 8,
                 childAspectRatio: 0.85,
               ),
-              itemCount: items.length,
-              itemBuilder: (_, i) => _AnimalTile(animal: items[i]),
+              itemCount: page.animals.length,
+              itemBuilder: (_, i) => _AnimalTile(animal: page.animals[i]),
             ),
           ),
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.only(bottom: 16),
-              child: PagerBar(page: page, pageCount: pages, onChanged: _goTo),
+              child: PagerBar(
+                page: _cursors.page,
+                pageCount: pages,
+                onChanged: (p) => _go(p, page),
+              ),
             ),
           ),
         ];

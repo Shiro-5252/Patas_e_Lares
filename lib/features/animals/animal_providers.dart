@@ -1,6 +1,8 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/models/animal.dart';
+import '../../data/models/animal_page.dart';
 import '../../data/repositories/animal_repository.dart';
 import '../auth/auth_providers.dart';
 import '../shared/image_providers.dart';
@@ -82,4 +84,34 @@ final organizationAnimalsProvider =
         (animals) =>
             applyAnimalFilter(animals, const AnimalFilter(onlyAvailable: false)),
       );
+});
+
+/// Pedido de uma página: de que organização (null = todas) e a partir de que cursor.
+typedef AnimalPageKey = ({String? organizationId, Timestamp? after});
+
+/// Uma página de 10 animais, em tempo real (paginação com cursores no Firestore).
+final animalPageProvider =
+    StreamProvider.family<AnimalPage, AnimalPageKey>((ref, key) {
+  final user = ref.watch(authStateProvider).asData?.value;
+  if (user == null) return Stream.value(const AnimalPage([], null));
+  return ref.watch(animalRepositoryProvider).watchListedPage(
+        organizationId: key.organizationId,
+        after: key.after,
+      );
+});
+
+/// Total de animais à venda (de uma organização ou de todos), para as páginas.
+final listedCountProvider =
+    FutureProvider.autoDispose.family<int, String?>((ref, organizationId) {
+  return ref
+      .watch(animalRepositoryProvider)
+      .countListed(organizationId: organizationId);
+});
+
+/// Número de animais de uma organização com um dado estado.
+final animalCountProvider = FutureProvider.autoDispose
+    .family<int, ({String organizationId, AnimalStatus status})>((ref, key) {
+  return ref
+      .watch(animalRepositoryProvider)
+      .countByStatus(key.organizationId, key.status);
 });

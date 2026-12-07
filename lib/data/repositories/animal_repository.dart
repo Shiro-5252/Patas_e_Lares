@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../core/utils/pagination.dart';
 import '../models/animal.dart';
+import '../models/animal_page.dart';
 import 'image_repository.dart';
 
 class AnimalRepository {
@@ -35,6 +37,57 @@ class AnimalRepository {
       .where('organizationId', isEqualTo: organizationId)
       .snapshots()
       .map((snap) => snap.docs.map(Animal.fromDoc).toList());
+
+  /// Animais à venda (disponíveis ou reservados), de uma organização ou de todas.
+  Query<Map<String, dynamic>> _listedQuery({String? organizationId}) {
+    Query<Map<String, dynamic>> query = _col;
+    if (organizationId != null) {
+      query = query.where('organizationId', isEqualTo: organizationId);
+    }
+    return query.where(
+      'status',
+      whereIn: [AnimalStatus.available.name, AnimalStatus.reserved.name],
+    );
+  }
+
+  /// Uma página de animais, do mais recente para o mais antigo, em tempo real.
+  /// Paginação com cursor: [after] é a data de criação do último animal da
+  /// página anterior (null = primeira página). Só se lêem [pageSize] documentos.
+  ///
+  /// Exige índices compostos (ver `firestore.indexes.json`).
+  Stream<AnimalPage> watchListedPage({
+    String? organizationId,
+    Timestamp? after,
+    int pageSize = kPageSize,
+  }) {
+    var query = _listedQuery(organizationId: organizationId)
+        .orderBy('createdAt', descending: true);
+    if (after != null) query = query.startAfter([after]);
+
+    return query.limit(pageSize).snapshots().map((snap) {
+      final last = snap.docs.isEmpty ? null : snap.docs.last.data()['createdAt'];
+      return AnimalPage(
+        snap.docs.map(Animal.fromDoc).toList(),
+        last is Timestamp ? last : null,
+      );
+    });
+  }
+
+  /// Quantos animais há à venda (para saber o número de páginas), sem os descarregar.
+  Future<int> countListed({String? organizationId}) async {
+    final snap = await _listedQuery(organizationId: organizationId).count().get();
+    return snap.count ?? 0;
+  }
+
+  /// Quantos animais de uma organização têm um dado estado.
+  Future<int> countByStatus(String organizationId, AnimalStatus status) async {
+    final snap = await _col
+        .where('organizationId', isEqualTo: organizationId)
+        .where('status', isEqualTo: status.name)
+        .count()
+        .get();
+    return snap.count ?? 0;
+  }
 
   Future<String> create(Animal animal) async {
     final ref = await _col.add(animal.toMap());
