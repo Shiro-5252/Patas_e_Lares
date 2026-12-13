@@ -235,7 +235,7 @@ Estado: **Feito**, **Em curso**, **Por fazer**.
 
 ## 9. Screenshots
 
-_[Adicionar capturas de ecrã: login, registo de organização, feed, explorar, detalhe, formulário com fotografias, pedidos, notificações, painel de administração, perfil público da organização, definições.]_
+As capturas de ecrã da aplicação encontram-se disponíveis na pasta [`printsdaapp/`](./printsdaapp).
 
 ## 10. Utilização de IA
 
