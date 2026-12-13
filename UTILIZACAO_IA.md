@@ -2,7 +2,7 @@
 
 Documento exigido pelo enunciado de Programação para Mobilidade. Regista **que ferramenta** foi usada, **para quê** e **em que partes do código**. A IA é um apoio: cada elemento do grupo tem de conseguir explicar o código na defesa.
 
-**Grupo:** _[Nome 1]_, _[Nome 2]_, _[Nome 3]_
+**Grupo:**   André Costa, Nº124610; João Neves, Nº130787; Rodrigo Lopes, Nº130790
 
 ## Ferramentas usadas
 
