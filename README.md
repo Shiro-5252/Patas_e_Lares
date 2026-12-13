@@ -4,7 +4,7 @@ Aplicação móvel em Flutter que combina uma **rede social comunitária** com u
 
 Projeto da unidade curricular **Programação para Mobilidade** (Iscte Sintra, 2026) — **Vertente A: Aplicação**.
 
-**Grupo:** _[Nome 1 (n.º)]_, _[Nome 2 (n.º)]_, _[Nome 3 (n.º)]_
+**Grupo:**  André Costa, Nº124610; João Neves, Nº130787;  Rodrigo Lopes, Nº130790.
 
 ---
 
