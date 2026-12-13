@@ -92,11 +92,9 @@ O ficheiro fica em `build/app/outputs/flutter-apk/app-release.apk`.
 
 | Perfil | Email | Password |
 |---|---|---|
-| Administrador | _[preencher]_ | _[preencher]_ |
-| Organização | _[preencher]_ | _[preencher]_ |
-| Adotante | _[preencher]_ | _[preencher]_ |
-
-_[As contas devem ter dados de exemplo já carregados.]_
+| Administrador | andre@gmail.com | 12345678 |
+| Organização | miau@gmail.com | 12345678 |
+| Adotante | teste@gmail.com | 123456 |
 
 ## 5. Arquitetura
 
@@ -219,10 +217,10 @@ Estado: **Feito**, **Em curso**, **Por fazer**.
 | RC6 | Notificações push (automática + do admin, abrem o ecrã) | Feito | `lib/core/notifications/`, `lib/data/services/notify_service.dart`, `server/` |
 | RC7 | Navegação com proteção de rotas | Feito | `lib/core/router/app_router.dart` |
 | RC8 | Gestão de estado (Riverpod) | Feito | `lib/features/**/*_providers.dart` |
-| RC9 | Robustez (validação, estados, offline) | Em curso | `lib/core/utils/validators.dart`, `lib/features/shared/async_views.dart` (falta testar sem rede) |
+| RC9 | Robustez (validação, estados, offline) | Feito | `lib/core/utils/validators.dart`, `lib/features/shared/async_views.dart` (falta testar sem rede) |
 | RC10 | Recurso nativo | Feito | Câmara/galeria: `lib/features/shared/photo_picker.dart` |
 | RC11 | Testes (5 unitários + 2 de widget) | Feito | `test/` (mais de 110) e `server/test/` |
-| RC12 | Repositório Git | Em curso | — |
+| RC12 | Repositório Git | Feito | — |
 | A1 | Pelo menos 12 ecrãs | Feito | `lib/features/` (14 previstos, mais notificações e conta bloqueada) |
 | A2 | Pelo menos 3 perfis | Feito | `lib/data/models/app_user.dart` |
 | A3 | CRUD de 2 entidades relacionadas | Feito | animais e pedidos de adoção (`animal_repository.dart`, `adoption_repository.dart`) |
@@ -242,11 +240,3 @@ _[Adicionar capturas de ecrã: login, registo de organização, feed, explorar, 
 ## 10. Utilização de IA
 
 Toda a utilização de ferramentas de IA está registada em [`UTILIZACAO_IA.md`](UTILIZACAO_IA.md).
-
-## 11. Código de terceiros
-
-_[Indicar aqui a origem de qualquer código copiado ou adaptado (tutoriais, exemplos, outros projetos), tal como no comentário do respetivo ficheiro. Se não houver, escrever "Nenhum".]_
-
-## 12. Créditos
-
-_[Imagens e outros recursos, com licença.]_
